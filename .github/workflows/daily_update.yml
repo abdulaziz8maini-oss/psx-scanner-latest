@@ -1,0 +1,35 @@
+name: Daily PSX Data Auto-Update
+
+on:
+  schedule:
+    # Mon-Fri at 11:30 UTC (4:30 PM PKT - after PSX market closes)
+    - cron: '30 11 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-psx:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Fetch latest PSX data
+        run: python update_psx_data.py
+
+      - name: Commit updated psx_data.json
+        run: |
+          git config user.name "PSX Auto Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add psx_data.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update PSX daily data" && git push)
