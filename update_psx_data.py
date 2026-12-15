@@ -3,6 +3,9 @@ import datetime
 import requests
 from bs4 import BeautifulSoup
 
+# Minimum Market Cap: PKR 1.5 Billion (filters out tiny illiquid/penny traps)
+MIN_MARKET_CAP_PKR = 1_500_000_000
+
 # Verified KMI-30 / Major Shariah Fallback (used if PSX DPS is temporarily unreachable)
 FALLBACK_SHARIAH = {
     "AIRLINK", "ATRL", "CNERGY", "CPHL", "DGKC", "EFERT", "ENGROH", "FATIMA",
@@ -105,6 +108,12 @@ PSX_METADATA = {
     "AIRLINK": {"group": "Muzzaffar Hayat", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Low-Rate Positive", "ocfQuality": "Medium", "payoutConsistency": 70, "moat": "Leading Smartphone Assembler & Distributor"},
 }
 
+def is_non_common_share(name):
+    """Exclude Rights issues, Preference shares, Warrants, and TFCs."""
+    n = (name or "").lower()
+    blocked_terms = ("rights", "letter of right", "preference", "pref.", "warrant")
+    return any(term in n for term in blocked_terms)
+
 def fetch_psx_dps_prices():
     """Fetch official latest prices from PSX Data Portal Market Watch."""
     prices = {}
@@ -147,8 +156,6 @@ def fetch_psx_shariah_lists():
     shariah_pool = kmi30 | kmi_all
     if len(shariah_pool) < 20:
         shariah_pool = FALLBACK_SHARIAH
-    else:
-        shariah_pool |= FALLBACK_SHARIAH & kmi30
     return shariah_pool, kmi30
 
 def map_psx_sector(sym, tv_sector, tv_industry):
@@ -219,8 +226,16 @@ def main():
     for item in tv_rows:
         d = item["d"]
         sym = d[0]
+        name = d[1] or sym
         price = dps_prices.get(sym) or d[4] or 0
-        if not price:
+        mcap = d[6] or 0
+
+        # Filter out Rights/Preference shares, penny stocks (< Rs. 2), and micro-caps (< PKR 1.5B)
+        if not price or price < 2.0:
+            continue
+        if is_non_common_share(name):
+            continue
+        if mcap < MIN_MARKET_CAP_PKR:
             continue
 
         psx_sector = map_psx_sector(sym, d[2], d[3])
@@ -228,7 +243,6 @@ def main():
         pb_val = d[8] if d[8] is not None else d[9]
         fcf_margin = d[14]
 
-        # Sector-aware macro defaults when not explicitly defined
         default_usd = "Neutral"
         if psx_sector in ("Technology & Communication", "Textile Composite"):
             default_usd = "Strong Exporter"
@@ -260,12 +274,12 @@ def main():
 
         stocks.append({
             "symbol": sym,
-            "name": d[1] or sym,
+            "name": name,
             "sector": psx_sector,
             "group": group_label,
             "price": round(float(price), 2),
             "changePct": round(float(d[5] or 0), 2),
-            "marketCap": d[6] or 0,
+            "marketCap": mcap,
             "pe": round(float(d[7]), 2) if d[7] is not None else 0,
             "pb": round(float(pb_val), 2) if pb_val is not None else 0,
             "roe": round(float(d[10]), 2) if d[10] is not None else 0,
@@ -289,7 +303,7 @@ def main():
 
     with open("psx_data.json", "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2)
-    print(f"Saved {len(stocks)} stocks to psx_data.json")
+    print(f"Saved {len(stocks)} clean investable stocks to psx_data.json")
 
 if __name__ == "__main__":
     main()
