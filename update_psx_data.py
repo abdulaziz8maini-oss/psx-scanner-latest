@@ -6,7 +6,6 @@ from bs4 import BeautifulSoup
 # Minimum Market Cap: PKR 1.5 Billion (filters out tiny illiquid/penny traps)
 MIN_MARKET_CAP_PKR = 1_500_000_000
 
-# Verified KMI-30 / Major Shariah Fallback (used if PSX DPS is temporarily unreachable)
 FALLBACK_SHARIAH = {
     "AIRLINK", "ATRL", "CNERGY", "CPHL", "DGKC", "EFERT", "ENGROH", "FATIMA",
     "FCCL", "FFC", "FFL", "GAL", "GHNI", "GLAXO", "HCAR", "HUBC", "LUCK",
@@ -16,7 +15,6 @@ FALLBACK_SHARIAH = {
     "NATF", "UNITY", "ISL", "MUGHAL", "TGL", "AVN", "JVDC", "DCR", "APL"
 }
 
-# Explicit PSX Standard Sector Mapping for major stocks
 SYMBOL_SECTOR_MAP = {
     # Commercial Banks
     "MEBL": "Commercial Banks", "MCB": "Commercial Banks", "UBL": "Commercial Banks",
@@ -65,57 +63,67 @@ SYMBOL_SECTOR_MAP = {
     "TREET": "Chemicals / FMCG", "EPCL": "Chemicals / FMCG", "LOTCHEM": "Chemicals / FMCG",
     "DOL": "Chemicals / FMCG", "ICI": "Chemicals / FMCG", "LCI": "Chemicals / FMCG",
     "PKGS": "Chemicals / FMCG", "TOMCL": "Chemicals / FMCG",
-    # Engineering & Steel / Cables
+    # Engineering & Steel / Glass
     "MUGHAL": "Engineering & Steel", "ISL": "Engineering & Steel",
     "ASTL": "Engineering & Steel", "INIL": "Engineering & Steel",
     "PAEL": "Engineering & Steel", "WAVES": "Engineering & Steel",
     "TGL": "Glass & Ceramics", "GHGL": "Glass & Ceramics",
 }
 
-# Qualitative Metadata (Management Groups, Circular Debt, Moat, Payout History)
+# Qualitative & Multi-Year Curated Metadata (optional fields enrich live API data without inventing missing ratios)
 PSX_METADATA = {
-    "MEBL": {"group": "Noor Financial / Islamic", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "payoutConsistency": 95, "moat": "Strongest Islamic Retail Banking Deposit Moat"},
-    "FABL": {"group": "Faysal / Ithmaar", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "payoutConsistency": 85, "moat": "Full-Fledged Converted Islamic Bank"},
-    "MCB": {"group": "Nishat / Mansha", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "payoutConsistency": 95, "moat": "High Current Account Mix & Consistent Dividends"},
-    "UBL": {"group": "Bestway Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "payoutConsistency": 92, "moat": "Strong Treasury & Digital Banking"},
-    "HBL": {"group": "Aga Khan Fund (AKFED)", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "payoutConsistency": 85, "moat": "Largest Branch Network & Intl Presence"},
-    "BAFL": {"group": "Abu Dhabi Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "payoutConsistency": 88, "moat": "Strong Retail & Consumer Financing Franchise"},
-    "BAHL": {"group": "Habib Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "payoutConsistency": 90, "moat": "Strong Trade Finance & Low NPLs"},
-    "SYS": {"group": "Systems Group", "circularDebtRisk": False, "usdHedge": "Strong Exporter", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 85, "moat": "Largest Pakistani IT Exporter (USD Revenue)"},
-    "EFERT": {"group": "Engro Corp", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 95, "moat": "Pricing Power & Strong Urea Distribution"},
-    "FFC": {"group": "Fauji Foundation", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 96, "moat": "Urea Market Leader & High Cash Reserves"},
-    "FATIMA": {"group": "Fatima / Arif Habib", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 85, "moat": "Diversified Fertilizer Product Mix"},
-    "ENGROH": {"group": "Dawood / Engro", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 90, "moat": "Premier Holding Co (Fertilizer, Petrochem, Energy, Telecom)"},
-    "LUCK": {"group": "Yunus Brothers (YB)", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "payoutConsistency": 75, "moat": "Diversified Conglomerate (Cement, Auto, Power, Pharma)"},
-    "MLCF": {"group": "Kohinoor / Saigol", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "payoutConsistency": 60, "moat": "Low-Cost North Cement Producer + Hospital Diversification"},
-    "FCCL": {"group": "Fauji Foundation", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "payoutConsistency": 65, "moat": "Top-3 Cement Capacity & Solar Power Cost Savings"},
-    "DGKC": {"group": "Nishat / Mansha", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Low-Rate Positive", "ocfQuality": "Medium", "payoutConsistency": 60, "moat": "Major Cement Producer + Equity Portfolio"},
-    "CHCC": {"group": "Ghulam Faruque Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "payoutConsistency": 75, "moat": "Efficient North Cement Producer"},
-    "OGDC": {"group": "Govt of Pakistan", "circularDebtRisk": True, "usdHedge": "Strong USD Linked", "rateImpact": "Neutral", "ocfQuality": "Medium (Receivables)", "payoutConsistency": 85, "moat": "Largest Reserves; USD-linked Wellhead Pricing"},
-    "PPL": {"group": "Govt of Pakistan", "circularDebtRisk": True, "usdHedge": "Strong USD Linked", "rateImpact": "Neutral", "ocfQuality": "Medium (Receivables)", "payoutConsistency": 75, "moat": "Major Gas Producer; Gas Tariff Reforms"},
-    "MARI": {"group": "Fauji / Govt", "circularDebtRisk": False, "usdHedge": "Strong USD Linked", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 90, "moat": "Lowest Finding Cost & Lower Circular Debt Exposure"},
-    "POL": {"group": "Attock Group", "circularDebtRisk": False, "usdHedge": "Strong USD Linked", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 92, "moat": "Clean Balance Sheet Oil Producer & High Dividend"},
-    "HUBC": {"group": "Mega Conglomerate", "circularDebtRisk": True, "usdHedge": "USD Indexed Tariff", "rateImpact": "Neutral", "ocfQuality": "Medium (Receivables)", "payoutConsistency": 80, "moat": "Largest IPP + Coal/Thar & EV Diversification"},
-    "PSO": {"group": "Govt of Pakistan", "circularDebtRisk": True, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "Low (Receivables)", "payoutConsistency": 65, "moat": "Largest OMC Network; Exposed to Circular Debt"},
-    "APL": {"group": "Attock Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 90, "moat": "Debt-Free Oil Marketing Co & Consistent Payouts"},
-    "COLG": {"group": "Lakson Group", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 90, "moat": "Dominant Consumer Brands & Pricing Power"},
-    "GLAXO": {"group": "Haleon / GSK Global", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 75, "moat": "Strong Pharma Brands + Deregulation Benefit"},
-    "ABOT": {"group": "Abbott Global", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 88, "moat": "Multinational Pharma & Nutrition Leader"},
-    "HINOON": {"group": "Highnoon / Route 2", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Neutral", "ocfQuality": "High", "payoutConsistency": 85, "moat": "Fast-Growing Specialty Pharma"},
-    "ILP": {"group": "Interloop Group", "circularDebtRisk": False, "usdHedge": "Strong Exporter", "rateImpact": "Low-Rate Positive", "ocfQuality": "Medium", "payoutConsistency": 82, "moat": "Global Hosiery & Apparel Exporter"},
-    "MTL": {"group": "Sikandar Mustafa", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "payoutConsistency": 90, "moat": "Dominant Tractor Market Share"},
-    "SAZEW": {"group": "Sazgar Group", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "payoutConsistency": 75, "moat": "Leader in Hybrid/NEV SUVs (Haval) & 3-Wheelers"},
-    "AIRLINK": {"group": "Muzzaffar Hayat", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Low-Rate Positive", "ocfQuality": "Medium", "payoutConsistency": 70, "moat": "Leading Smartphone Assembler & Distributor"},
+    "MEBL": {"group": "Noor Financial / Islamic", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 15, "casaQuality": "Very High", "nplQuality": "Very Low (<2%)", "moat": "Strongest Islamic Retail Banking Deposit Moat"},
+    "FABL": {"group": "Faysal / Ithmaar", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 7, "casaQuality": "High", "nplQuality": "Low", "moat": "Full-Fledged Converted Islamic Bank"},
+    "MCB": {"group": "Nishat / Mansha", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 18, "casaQuality": "Very High", "nplQuality": "Low", "moat": "High Current Account Mix & Consistent Dividends"},
+    "UBL": {"group": "Bestway Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 15, "casaQuality": "High", "nplQuality": "Low", "moat": "Strong Treasury & Digital Banking"},
+    "HBL": {"group": "Aga Khan Fund (AKFED)", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 14, "casaQuality": "High", "nplQuality": "Moderate", "moat": "Largest Branch Network & Intl Presence"},
+    "BAFL": {"group": "Abu Dhabi Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 12, "casaQuality": "High", "nplQuality": "Low", "moat": "Strong Retail & Consumer Financing Franchise"},
+    "BAHL": {"group": "Habib Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 16, "casaQuality": "High", "nplQuality": "Very Low", "moat": "Strong Trade Finance & Low NPLs"},
+    "SYS": {"group": "Systems Group", "circularDebtRisk": False, "usdHedge": "Strong Exporter", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 10, "moat": "Largest Pakistani IT Exporter (USD Revenue)"},
+    "EFERT": {"group": "Engro Corp", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 11, "moat": "Pricing Power & Strong Urea Distribution"},
+    "FFC": {"group": "Fauji Foundation", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 20, "moat": "Urea Market Leader & High Cash Reserves"},
+    "FATIMA": {"group": "Fatima / Arif Habib", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 12, "moat": "Diversified Fertilizer Product Mix"},
+    "ENGROH": {"group": "Dawood / Engro", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 15, "moat": "Premier Holding Co (Fertilizer, Petrochem, Energy, Telecom)"},
+    "LUCK": {"group": "Yunus Brothers (YB)", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "div_streak_years": 5, "moat": "Diversified Conglomerate (Cement, Auto, Power, Pharma)"},
+    "MLCF": {"group": "Kohinoor / Saigol", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "div_streak_years": 2, "moat": "Low-Cost North Cement Producer + Hospital Diversification"},
+    "FCCL": {"group": "Fauji Foundation", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "div_streak_years": 4, "moat": "Top-3 Cement Capacity & Solar Power Cost Savings"},
+    "DGKC": {"group": "Nishat / Mansha", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Low-Rate Positive", "ocfQuality": "Medium", "div_streak_years": 3, "moat": "Major Cement Producer + Equity Portfolio"},
+    "CHCC": {"group": "Ghulam Faruque Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "div_streak_years": 6, "moat": "Efficient North Cement Producer"},
+    "OGDC": {"group": "Govt of Pakistan", "circularDebtRisk": True, "usdHedge": "Strong USD Linked", "rateImpact": "Neutral", "ocfQuality": "Medium (Receivables)", "div_streak_years": 18, "moat": "Largest Reserves; USD-linked Wellhead Pricing"},
+    "PPL": {"group": "Govt of Pakistan", "circularDebtRisk": True, "usdHedge": "Strong USD Linked", "rateImpact": "Neutral", "ocfQuality": "Medium (Receivables)", "div_streak_years": 12, "moat": "Major Gas Producer; Gas Tariff Reforms"},
+    "MARI": {"group": "Fauji / Govt", "circularDebtRisk": False, "usdHedge": "Strong USD Linked", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 15, "moat": "Lowest Finding Cost & Lower Circular Debt Exposure"},
+    "POL": {"group": "Attock Group", "circularDebtRisk": False, "usdHedge": "Strong USD Linked", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 18, "moat": "Clean Balance Sheet Oil Producer & High Dividend"},
+    "HUBC": {"group": "Mega Conglomerate", "circularDebtRisk": True, "usdHedge": "USD Indexed Tariff", "rateImpact": "Neutral", "ocfQuality": "Medium (Receivables)", "div_streak_years": 10, "moat": "Largest IPP + Coal/Thar & EV Diversification"},
+    "PSO": {"group": "Govt of Pakistan", "circularDebtRisk": True, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "Low (Receivables)", "div_streak_years": 6, "moat": "Largest OMC Network; Exposed to Circular Debt"},
+    "APL": {"group": "Attock Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 16, "moat": "Debt-Free Oil Marketing Co & Consistent Payouts"},
+    "COLG": {"group": "Lakson Group", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 15, "moat": "Dominant Consumer Brands & Pricing Power"},
+    "GLAXO": {"group": "Haleon / GSK Global", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 8, "moat": "Strong Pharma Brands + Deregulation Benefit"},
+    "ABOT": {"group": "Abbott Global", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 15, "moat": "Multinational Pharma & Nutrition Leader"},
+    "HINOON": {"group": "Highnoon / Route 2", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 12, "moat": "Fast-Growing Specialty Pharma"},
+    "ILP": {"group": "Interloop Group", "circularDebtRisk": False, "usdHedge": "Strong Exporter", "rateImpact": "Low-Rate Positive", "ocfQuality": "Medium", "div_streak_years": 6, "moat": "Global Hosiery & Apparel Exporter"},
+    "MTL": {"group": "Sikandar Mustafa", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "div_streak_years": 16, "moat": "Dominant Tractor Market Share"},
+    "SAZEW": {"group": "Sazgar Group", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Low-Rate Positive", "ocfQuality": "High", "div_streak_years": 4, "moat": "Leader in Hybrid/NEV SUVs (Haval) & 3-Wheelers"},
+    "AIRLINK": {"group": "Muzzaffar Hayat", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Low-Rate Positive", "ocfQuality": "Medium", "div_streak_years": 3, "moat": "Leading Smartphone Assembler & Distributor"},
 }
 
+def clean_num(val, decimals=2):
+    """Keep missing values as None instead of coercing to 0."""
+    if val is None:
+        return None
+    try:
+        num = float(val)
+        if num != num:  # NaN check
+            return None
+        return round(num, decimals)
+    except (TypeError, ValueError):
+        return None
+
 def is_non_common_share(name):
-    """Exclude Rights issues, Preference shares, Warrants, and TFCs."""
     n = (name or "").lower()
     blocked_terms = ("rights", "letter of right", "preference", "pref.", "warrant")
     return any(term in n for term in blocked_terms)
 
 def fetch_psx_dps_prices():
-    """Fetch official latest prices from PSX Data Portal Market Watch."""
     prices = {}
     try:
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -136,7 +144,6 @@ def fetch_psx_dps_prices():
     return prices
 
 def fetch_psx_shariah_lists():
-    """Fetch live official KMI-30 and KMI All Share lists from PSX Data Portal."""
     kmi30 = set()
     kmi_all = set()
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -159,7 +166,6 @@ def fetch_psx_shariah_lists():
     return shariah_pool, kmi30
 
 def map_psx_sector(sym, tv_sector, tv_industry):
-    """Map TradingView global sectors/industries into standard PSX sector names."""
     if sym in SYMBOL_SECTOR_MAP:
         return SYMBOL_SECTOR_MAP[sym]
 
@@ -195,32 +201,38 @@ def map_psx_sector(sym, tv_sector, tv_industry):
     return tv_sector or "Other"
 
 def fetch_tradingview_psx():
-    """Fetch prices + fundamental ratios for top 300 PSX stocks via TradingView."""
     url = "https://scanner.tradingview.com/pakistan/scan"
-    payload = {
-        "filter": [{"left": "type", "operation": "in_range", "right": ["stock"]}],
-        "options": {"lang": "en"},
-        "markets": ["pakistan"],
-        "columns": [
-            "name", "description", "sector", "industry", "close", "change",
-            "market_cap_basic", "price_earnings_ttm", "price_book_fq",
-            "price_book_ratio", "return_on_equity", "debt_to_equity",
-            "dividends_yield_current", "earnings_per_share_diluted_yoy_growth_ttm",
-            "free_cash_flow_margin_ttm"
-        ],
-        "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"},
-        "range": [0, 300]
-    }
-    r = requests.post(url, json=payload, timeout=25)
+    ext_columns = [
+        "name", "description", "sector", "industry", "close", "change",
+        "market_cap_basic", "price_earnings_ttm", "price_book_fq",
+        "price_book_ratio", "return_on_equity", "debt_to_equity",
+        "dividends_yield_current", "earnings_per_share_diluted_yoy_growth_ttm",
+        "free_cash_flow_margin_ttm", "net_margin", "return_on_assets"
+    ]
+    core_columns = ext_columns[:15]
+
+    for cols in (ext_columns, core_columns):
+        payload = {
+            "filter": [{"left": "type", "operation": "in_range", "right": ["stock"]}],
+            "options": {"lang": "en"},
+            "markets": ["pakistan"],
+            "columns": cols,
+            "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"},
+            "range": [0, 300]
+        }
+        r = requests.post(url, json=payload, timeout=25)
+        if r.status_code == 200:
+            rows = r.json().get("data", [])
+            print(f"TradingView PSX Scanner fetched {len(rows)} stocks ({len(cols)} cols).")
+            return rows, len(cols)
+        print(f"TradingView query with {len(cols)} cols returned {r.status_code}, retrying fallback...")
+
     r.raise_for_status()
-    rows = r.json().get("data", [])
-    print(f"TradingView PSX Scanner fetched {len(rows)} stocks.")
-    return rows
 
 def main():
     dps_prices = fetch_psx_dps_prices()
     shariah_pool, kmi30_set = fetch_psx_shariah_lists()
-    tv_rows = fetch_tradingview_psx()
+    tv_rows, col_count = fetch_tradingview_psx()
 
     stocks = []
     for item in tv_rows:
@@ -230,7 +242,6 @@ def main():
         price = dps_prices.get(sym) or d[4] or 0
         mcap = d[6] or 0
 
-        # Filter out Rights/Preference shares, penny stocks (< Rs. 2), and micro-caps (< PKR 1.5B)
         if not price or price < 2.0:
             continue
         if is_non_common_share(name):
@@ -240,8 +251,21 @@ def main():
 
         psx_sector = map_psx_sector(sym, d[2], d[3])
         meta = PSX_METADATA.get(sym, {})
-        pb_val = d[8] if d[8] is not None else d[9]
-        fcf_margin = d[14]
+
+        pe = clean_num(d[7])
+        pb = clean_num(d[8] if d[8] is not None else d[9])
+        roe = clean_num(d[10])
+        de = clean_num(d[11])
+        div_yield = clean_num(d[12])
+        eps_growth = clean_num(d[13])
+        fcf_margin = clean_num(d[14])
+        net_margin = clean_num(d[15]) if col_count > 15 else None
+        roa = clean_num(d[16]) if col_count > 16 else None
+
+        # Calculate Cash Conversion Ratio (FCF / Net Income = FCF Margin / Net Margin)
+        fcf_to_net_income = None
+        if fcf_margin is not None and net_margin is not None and net_margin > 0.5:
+            fcf_to_net_income = round(max(-3.0, min(3.0, fcf_margin / net_margin)), 2)
 
         default_usd = "Neutral"
         if psx_sector in ("Technology & Communication", "Textile Composite"):
@@ -261,12 +285,14 @@ def main():
         circ_risk = meta.get("circularDebtRisk", default_circ)
         if "ocfQuality" in meta:
             ocf_quality = meta["ocfQuality"]
+        elif fcf_to_net_income is not None:
+            ocf_quality = "High" if fcf_to_net_income >= 0.85 else ("Medium" if fcf_to_net_income >= 0.45 else "Low")
         elif circ_risk:
             ocf_quality = "Medium (Receivables)"
         elif fcf_margin is not None:
             ocf_quality = "High" if fcf_margin >= 8 else ("Medium" if fcf_margin >= 0 else "Low")
         else:
-            ocf_quality = "Standard"
+            ocf_quality = None
 
         group_label = meta.get("group", "PSX Listed")
         if sym in kmi30_set and "KMI-30" not in group_label:
@@ -278,19 +304,26 @@ def main():
             "sector": psx_sector,
             "group": group_label,
             "price": round(float(price), 2),
-            "changePct": round(float(d[5] or 0), 2),
+            "changePct": clean_num(d[5]) or 0.0,
             "marketCap": mcap,
-            "pe": round(float(d[7]), 2) if d[7] is not None else 0,
-            "pb": round(float(pb_val), 2) if pb_val is not None else 0,
-            "roe": round(float(d[10]), 2) if d[10] is not None else 0,
-            "debtToEquity": round(float(d[11]), 2) if d[11] is not None else 0,
-            "divYield": round(float(d[12] or 0), 2),
-            "epsGrowth": round(float(d[13] or 0), 2),
-            "payoutConsistency": meta.get("payoutConsistency", 70),
+            "pe": pe,
+            "pb": pb,
+            "roe": roe,
+            "roa": roa,
+            "netMargin": net_margin,
+            "debtToEquity": de,
+            "divYield": div_yield,
+            "epsGrowth": eps_growth,
+            "eps_cagr_3y": meta.get("eps_cagr_3y"),
+            "eps_cagr_5y": meta.get("eps_cagr_5y"),
+            "div_streak_years": meta.get("div_streak_years"),
+            "fcf_to_net_income": fcf_to_net_income,
             "ocfQuality": ocf_quality,
             "circularDebtRisk": circ_risk,
             "usdHedge": meta.get("usdHedge", default_usd),
             "rateImpact": meta.get("rateImpact", default_rate),
+            "casaQuality": meta.get("casaQuality"),
+            "nplQuality": meta.get("nplQuality"),
             "shariah": sym in shariah_pool,
             "moat": meta.get("moat", "")
         })
@@ -298,6 +331,7 @@ def main():
     output = {
         "lastUpdated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5))).strftime("%Y-%m-%d %I:%M %p PKT"),
         "source": "PSX Data Portal (Prices & KMI Shariah) + TradingView Pakistan Scanner",
+        "schemaVersion": 2,
         "stocks": stocks
     }
 
