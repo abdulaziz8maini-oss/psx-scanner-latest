@@ -120,6 +120,12 @@ PSX_METADATA = {
     "AIRLINK": {"group": "Muzzaffar Hayat", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Low-Rate Positive", "ocfQuality": "Medium", "div_streak_years": 3, "moat": "Leading Smartphone Assembler & Distributor"},
 }
 
+DPS_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
 
 def now_pkt_str():
     return datetime.datetime.now(PKT_TZ).strftime("%Y-%m-%d %I:%M %p PKT")
@@ -160,12 +166,11 @@ def load_previous_prices(filepath="psx_data.json"):
 
 
 def fetch_psx_dps_prices():
-    """Fetch official latest prices from PSX Data Portal Market Watch (unchanged)."""
+    """Fetch official latest prices from PSX Data Portal Market Watch."""
     prices = {}
     fetched_at = now_pkt_str()
     try:
-        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-        r = requests.get("https://dps.psx.com.pk/market-watch", headers=headers, timeout=15)
+        r = requests.get("https://dps.psx.com.pk/market-watch", headers=DPS_HEADERS, timeout=15)
         if r.status_code == 200:
             fetched_at = now_pkt_str()
             soup = BeautifulSoup(r.text, "html.parser")
@@ -177,6 +182,8 @@ def fetch_psx_dps_prices():
                         prices[sym] = float(cols[7].replace(",", ""))
                     except ValueError:
                         pass
+        else:
+            print(f"PSX DPS Market Watch HTTP {r.status_code}")
         print(f"PSX DPS Market Watch fetched {len(prices)} symbols.")
     except Exception as e:
         print(f"PSX DPS price fallback triggered: {e}")
@@ -187,16 +194,17 @@ def fetch_psx_shariah_lists(warnings):
     """Fetch live KMI-30 and KMI All Share lists; fall back cleanly if unavailable."""
     kmi30 = set()
     kmi_all = set()
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
     for idx_code, target_set in [("KMI30", kmi30), ("KMIALLSHR", kmi_all)]:
         try:
-            r = requests.get(f"https://dps.psx.com.pk/indices/{idx_code}", headers=headers, timeout=15)
+            r = requests.get(f"https://dps.psx.com.pk/indices/{idx_code}", headers=DPS_HEADERS, timeout=15)
             if r.status_code == 200:
                 soup = BeautifulSoup(r.text, "html.parser")
                 for row in soup.select("table tbody tr"):
                     cols = [c.get_text(strip=True) for c in row.find_all("td")]
                     if cols and cols[0]:
                         target_set.add(cols[0].strip())
+            else:
+                print(f"PSX {idx_code} HTTP {r.status_code}")
             print(f"PSX {idx_code} fetched {len(target_set)} constituents.")
         except Exception as e:
             print(f"PSX {idx_code} fetch warning: {e}")
@@ -307,10 +315,21 @@ def main():
     shariah_pool, active_kmi30, shariah_source, shariah_as_of = fetch_psx_shariah_lists(warnings)
     tv_rows, tv_cols, tv_fetch_time = fetch_tradingview_psx()
 
+    tv_price_count = sum(
+        1 for item in tv_rows
+        if (clean_num(dict(zip(tv_cols, item["d"])).get("close")) or 0) > 0
+    )
+    usable_price_count = len(dps_prices) if len(dps_prices) >= 20 else tv_price_count
+
+    if len(dps_prices) < 20 and tv_price_count >= 20:
+        warnings.append(
+            f"PSX Data Portal (dps.psx.com.pk) returned {len(dps_prices)} prices; used TradingView closing prices."
+        )
+
     # Safety check: abort without overwriting psx_data.json if fetch was incomplete
-    if len(dps_prices) < 20 or len(tv_rows) < 100:
+    if usable_price_count < 20 or len(tv_rows) < 100:
         print(
-            f"ERROR: Safety check failed — fetched {len(dps_prices)} PSX prices (min 20) "
+            f"ERROR: Safety check failed — fetched {usable_price_count} usable prices (min 20) "
             f"and {len(tv_rows)} fundamentals rows (min 100). "
             f"psx_data.json was NOT overwritten.",
             file=sys.stderr,
