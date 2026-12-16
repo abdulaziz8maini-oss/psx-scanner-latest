@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PSX AI Long-Term Fundamental Scanner</title>
+  <title>PSX AI Long-Term Shariah Scanner</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -26,23 +26,36 @@
       line-height: 1.5;
       padding: 18px;
     }
-    .container { max-width: 1400px; margin: 0 auto; }
+    .container { max-width: 1460px; margin: 0 auto; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+      gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
     }
     .brand h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
     .brand p { color: var(--muted); font-size: 0.88rem; margin-top: 3px; }
     .status-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .badge {
-      padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
       border: 1px solid var(--border); background: var(--card-2); color: var(--text);
     }
     .badge.live { background: var(--accent-soft); color: var(--accent); border-color: rgba(16,185,129,0.4); }
     .badge.demo { background: rgba(245,158,11,0.14); color: var(--warn); border-color: rgba(245,158,11,0.4); }
     .badge.kmi { background: rgba(16,185,129,0.15); color: #34d399; border-color: rgba(16,185,129,0.3); }
+    .badge.kmi30 { background: rgba(16,185,129,0.25); color: #6ee7b7; border-color: rgba(16,185,129,0.55); }
     .badge.usd { background: rgba(56,189,248,0.15); color: var(--blue); border-color: rgba(56,189,248,0.3); }
     .badge.risk { background: rgba(239,68,68,0.15); color: #f87171; border-color: rgba(239,68,68,0.3); }
+    .badge.watch { background: rgba(245,158,11,0.16); color: #fbbf24; border-color: rgba(245,158,11,0.38); }
+
+    .warn-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.83rem;
+    }
+    .warn-banner strong { color: #fbbf24; }
+    .warn-banner ul { margin-top: 6px; padding-left: 18px; color: #fde68a; }
 
     button, select, input {
       font-family: inherit; font-size: 0.85rem; color: var(--text);
@@ -72,7 +85,7 @@
     .tab-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 
     .controls-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;
       margin-bottom: 12px;
     }
     .toggles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -91,10 +104,10 @@
     .weight-box input[type="range"] { width: 100%; padding: 0; accent-color: var(--accent); }
 
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { padding: 10px 9px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th {
-      color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase;
+      color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase;
       cursor: pointer; user-select: none; background: #0f172a; position: sticky; top: 0;
     }
     th:hover { color: var(--text); }
@@ -103,7 +116,7 @@
 
     .score-pill {
       display: inline-flex; align-items: center; justify-content: center;
-      min-width: 46px; padding: 4px 8px; border-radius: 8px; font-weight: 700; font-size: 0.85rem;
+      min-width: 44px; padding: 4px 8px; border-radius: 8px; font-weight: 700; font-size: 0.84rem;
     }
     .s-high { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
     .s-mid { background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); }
@@ -113,8 +126,8 @@
     .up { color: #34d399; }
     .down { color: #f87171; }
     .muted { color: var(--muted); }
-    .sym-main { font-weight: 700; font-size: 0.92rem; color: #fff; }
-    .sym-sub { font-size: 0.74rem; color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+    .sym-main { font-weight: 700; font-size: 0.91rem; color: #fff; display: flex; align-items: center; gap: 5px; }
+    .sym-sub { font-size: 0.73rem; color: var(--muted); max-width: 225px; overflow: hidden; text-overflow: ellipsis; }
 
     .sector-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
     .sector-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
@@ -122,15 +135,23 @@
     .sector-meta { font-size: 0.78rem; color: var(--muted); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
 
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.8);
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      max-width: 780px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px;
+      max-width: 820px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 14px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+    .metrics-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;
+      margin: 12px 0;
+    }
+    .m-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .m-box .ml { font-size: 0.72rem; color: var(--muted); }
+    .m-box .mv { font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
+
     .pillar-list { display: grid; gap: 10px; margin: 14px 0; }
     .pillar-row { background: var(--card-2); padding: 10px 12px; border-radius: 8px; }
     .pillar-top { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px; }
@@ -157,11 +178,12 @@
 <div class="container">
   <header>
     <div class="brand">
-      <h1>📈 PSX AI Long-Term Fundamental Scanner</h1>
-      <p>Valuation, Cash Conversion, Multi-Year Consistency, Bank-Aware &amp; Macro Risk Scoring</p>
+      <h1>📈 PSX AI Long-Term Shariah Scanner</h1>
+      <p>KMI Shariah Screening, Valuation, Cash Conversion, Flags, Bank-Aware &amp; Macro Scoring</p>
     </div>
     <div class="status-bar">
       <span id="dataStatusBadge" class="badge demo">Loading Data...</span>
+      <span id="shariahSourceBadge" class="badge kmi">Shariah: --</span>
       <span id="lastUpdatedBadge" class="badge">Updated: --</span>
       <button onclick="loadDataFile(true)">🔄 Reload JSON</button>
       <label style="cursor:pointer;">
@@ -171,11 +193,16 @@
     </div>
   </header>
 
+  <div id="warningsBanner" class="warn-banner hidden">
+    <strong>⚠️ Data Quality &amp; Safety Warnings:</strong>
+    <ul id="warningsList"></ul>
+  </div>
+
   <div class="kpi-grid">
     <div class="kpi">
-      <div class="label">Scanned Stocks</div>
+      <div class="label">Shariah Stocks Scanned</div>
       <div class="val" id="kpiTotal">0</div>
-      <div class="sub" id="kpiFilteredSub">Across all PSX sectors</div>
+      <div class="sub" id="kpiStatusSub">Investable: -- | Watch: --</div>
     </div>
     <div class="kpi">
       <div class="label">Top AI Long-Term Pick</div>
@@ -188,9 +215,9 @@
       <div class="sub">Stocks with reported yield</div>
     </div>
     <div class="kpi">
-      <div class="label">Shariah Compliant (KMI)</div>
-      <div class="val" id="kpiShariah">0</div>
-      <div class="sub">Islamic investing eligible</div>
+      <div class="label">KMI-30 Blue Chips</div>
+      <div class="val" id="kpiKmi30">0</div>
+      <div class="sub" id="kpiShariahSub">Filtered Shariah universe</div>
     </div>
   </div>
 
@@ -208,17 +235,24 @@
         <select id="sectorFilter" onchange="renderAll()">
           <option value="ALL">All Sectors</option>
         </select>
+        <select id="statusFilter" onchange="renderAll()">
+          <option value="ALL">All Statuses</option>
+          <option value="investable">✅ Investable Only</option>
+          <option value="inv_watch">✅+👀 Investable &amp; Watch</option>
+          <option value="watch">👀 Watch Only</option>
+          <option value="exclude">🚫 Excluded Only</option>
+        </select>
         <select id="strategyPreset" onchange="applyPreset()">
           <option value="balanced">🎯 Strategy: Balanced Long-Term</option>
           <option value="dividend">💰 Strategy: Dividend Income</option>
           <option value="growth">🚀 Strategy: High Growth &amp; ROE</option>
           <option value="safety">🛡️ Strategy: Ultra-Safe Low Debt</option>
         </select>
-        <button onclick="toggleWeights()">⚙️ Customize AI Factor Weights</button>
+        <button onclick="toggleWeights()">⚙️ Customize AI Weights</button>
       </div>
 
       <div class="toggles">
-        <label class="toggle-pill"><input type="checkbox" id="chkShariah" onchange="renderAll()"> ☪️ Shariah (KMI) Only</label>
+        <label class="toggle-pill"><input type="checkbox" id="chkKmi30" onchange="renderAll()"> ☪️ KMI-30 Index Only</label>
         <label class="toggle-pill"><input type="checkbox" id="chkUsd" onchange="renderAll()"> 💵 Dollar Hedge / Exporter</label>
         <label class="toggle-pill"><input type="checkbox" id="chkLowDebt" onchange="renderAll()"> 🏦 Low Debt (D/E &lt; 0.6)</label>
         <label class="toggle-pill"><input type="checkbox" id="chkHighDiv" onchange="renderAll()"> 💸 Dividend &gt; 6%</label>
@@ -260,10 +294,11 @@
             <th onclick="sortBy('pe')">P/E</th>
             <th onclick="sortBy('pb')">P/B</th>
             <th onclick="sortBy('roe')">ROE %</th>
-            <th onclick="sortBy('effectiveGrowth')">EPS Gr %</th>
+            <th onclick="sortBy('epsGrowth')">EPS Gr %</th>
             <th onclick="sortBy('debtToEquity')">Debt/Eq</th>
             <th onclick="sortBy('divYield')">Div Yield</th>
-            <th>Macro &amp; Quality Tags</th>
+            <th>52W Range</th>
+            <th>Status, Flags &amp; Tags</th>
           </tr>
         </thead>
         <tbody id="stockTableBody"></tbody>
@@ -324,7 +359,9 @@
       </div>
       <button onclick="closeModal()">✕ Close</button>
     </div>
+    <div id="mStatusBox" style="padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:0.82rem;"></div>
     <div id="mBadges" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
+    <div id="mMetricsStrip" class="metrics-strip"></div>
     <div id="mPillars" class="pillar-list"></div>
     <div class="verdict-grid">
       <div class="verdict-box" style="border:1px solid rgba(16,185,129,0.3);">
@@ -332,49 +369,106 @@
         <ul id="mStrengths"></ul>
       </div>
       <div class="verdict-box" style="border:1px solid rgba(239,68,68,0.3);">
-        <strong style="color:#f87171;">⚠️ Risks &amp; Watchouts (PK Context)</strong>
+        <strong style="color:#f87171;">⚠️ Risks, Flags &amp; Watchouts</strong>
         <ul id="mRisks"></ul>
       </div>
     </div>
+    <p id="mProvenance" style="font-size:0.75rem; color:var(--muted); margin-top:12px;"></p>
     <div class="ext-links" id="mLinks"></div>
   </div>
 </div>
 
 <script>
 const BASELINE_STOCKS = [
-  { symbol:"MEBL", name:"Meezan Bank Limited", sector:"Commercial Banks", group:"Noor Financial / Islamic", price:540.0, changePct:0.8, pe:10.3, pb:3.2, roe:33.0, roa:2.4, epsGrowth:10.5, debtToEquity:null, divYield:5.5, div_streak_years:15, ocfQuality:"High", casaQuality:"Very High", nplQuality:"Very Low (<2%)", circularDebtRisk:false, usdHedge:"Neutral", rateImpact:"High-Rate Positive", shariah:true, moat:"Strongest Islamic Retail Banking Deposit Moat" },
-  { symbol:"POL", name:"Pakistan Oilfields Limited", sector:"Oil & Gas Exploration", group:"Attock Group", price:669.0, changePct:0.15, pe:5.2, pb:2.31, roe:46.5, epsGrowth:39.0, debtToEquity:0.0, divYield:15.1, div_streak_years:18, fcf_to_net_income:1.05, ocfQuality:"High", circularDebtRisk:false, usdHedge:"Strong USD Linked", rateImpact:"Neutral", shariah:false, moat:"Clean Balance Sheet Oil Producer & High Dividend" },
-  { symbol:"FFC", name:"Fauji Fertilizer Company", sector:"Fertilizer", group:"Fauji Foundation", price:578.0, changePct:0.2, pe:9.1, pb:null, roe:34.2, epsGrowth:5.1, debtToEquity:0.36, divYield:8.7, div_streak_years:20, fcf_to_net_income:0.95, ocfQuality:"High", circularDebtRisk:false, usdHedge:"Partial Hedge", rateImpact:"Neutral", shariah:true, moat:"Urea Market Leader & High Cash Reserves" },
-  { symbol:"OGDC", name:"Oil & Gas Development Co.", sector:"Oil & Gas Exploration", group:"Govt of Pakistan", price:284.0, changePct:-0.3, pe:4.7, pb:0.77, roe:17.7, epsGrowth:57.1, debtToEquity:0.0, divYield:6.3, div_streak_years:18, fcf_to_net_income:0.55, ocfQuality:"Medium (Receivables)", circularDebtRisk:true, usdHedge:"Strong USD Linked", rateImpact:"Neutral", shariah:true, moat:"Largest Reserves; USD-linked Wellhead Pricing" },
-  { symbol:"SYS", name:"Systems Limited", sector:"Technology & Communication", group:"Systems Group", price:540.0, changePct:0.8, pe:16.5, pb:3.9, roe:24.5, epsGrowth:22.0, debtToEquity:0.18, divYield:1.2, div_streak_years:10, fcf_to_net_income:0.92, ocfQuality:"High", circularDebtRisk:false, usdHedge:"Strong Exporter", rateImpact:"Neutral", shariah:true, moat:"Largest Pakistani IT Exporter (USD Revenue)" }
+  {
+    symbol:"MARI", name:"Mari Energies Limited", sector:"Oil & Gas Exploration",
+    price:698.73, changePct:0.54, marketCap:838476000000, pe:9.1, pb:2.61, roe:31.8, roa:18.4, netMargin:42.5,
+    debtToEquity:0.06, divYield:3.9, epsGrowth:49.5, fcf_to_net_income:1.04,
+    eps:76.78, dividendPerShare:27.25, week52Low:410.0, week52High:745.0, avgTradedValue:485200000, nextExDivDate:null,
+    shariah:true, kmi30:true, flags:[], status:"investable", statusReason:"Passed ROE, PE, cash conversion, and flag checks",
+    priceAsOf:"Template", priceSource:"Built-in Template", fundamentalsAsOf:"Template",
+    notes:{ group:"Fauji / Govt", moat:"Lowest Finding Cost & Lower Circular Debt Exposure", circularDebtRisk:false, ocfQuality:"High", usdHedge:"Strong USD Linked", rateImpact:"Neutral", div_streak_years:15 }
+  },
+  {
+    symbol:"MEBL", name:"Meezan Bank Limited", sector:"Commercial Banks",
+    price:540.0, changePct:null, marketCap:967140000000, pe:10.3, pb:3.2, roe:33.0, roa:2.4, netMargin:28.6,
+    debtToEquity:null, divYield:5.5, epsGrowth:10.5, fcf_to_net_income:null,
+    eps:52.43, dividendPerShare:29.7, week52Low:295.0, week52High:562.0, avgTradedValue:612000000, nextExDivDate:null,
+    shariah:true, kmi30:true, flags:[], status:"investable", statusReason:"Passed ROE, PE, cash conversion, and flag checks",
+    priceAsOf:"Template", priceSource:"Built-in Template", fundamentalsAsOf:"Template",
+    npl:null, casa:null, car:null,
+    notes:{ group:"Noor Financial / Islamic", moat:"Strongest Islamic Retail Banking Deposit Moat", circularDebtRisk:false, ocfQuality:"High", usdHedge:"Neutral", rateImpact:"High-Rate Positive", div_streak_years:15 }
+  },
+  {
+    symbol:"OGDC", name:"Oil & Gas Development Co.", sector:"Oil & Gas Exploration",
+    price:283.85, changePct:-0.34, marketCap:1220838000000, pe:4.7, pb:0.77, roe:17.7, roa:11.2, netMargin:36.1,
+    debtToEquity:0.0, divYield:6.3, epsGrowth:57.1, fcf_to_net_income:0.42,
+    eps:60.39, dividendPerShare:17.88, week52Low:158.0, week52High:302.0, avgTradedValue:920500000, nextExDivDate:null,
+    shariah:true, kmi30:true, flags:[], status:"watch", statusReason:"Weak cash conversion (0.42)",
+    priceAsOf:"Template", priceSource:"Built-in Template", fundamentalsAsOf:"Template",
+    notes:{ group:"Govt of Pakistan", moat:"Largest Reserves; USD-linked Wellhead Pricing", circularDebtRisk:true, ocfQuality:"Medium (Receivables)", usdHedge:"Strong USD Linked", rateImpact:"Neutral", div_streak_years:18 }
+  }
 ];
 
 const SECTOR_MACRO_INFO = {
-  "Commercial Banks": { rate: "High Rate = Benefit", usd: "Neutral", risk: "Tax, ADR & Policy Rate Cuts", desc: "Evaluated via P/B, ROE, ROA, and deposit/asset quality instead of industrial Debt/Equity." },
-  "Fertilizer": { rate: "Neutral", usd: "Partial Hedge", risk: "Gas Supply & Subsidy Policy", desc: "High pricing power, steady demand, and top dividend consistency on PSX." },
+  "Commercial Banks": { rate: "High Rate = Benefit", usd: "Neutral", risk: "Tax, ADR & Policy Rate Cuts", desc: "Islamic banking evaluated via P/B, ROE, ROA, and asset quality (not industrial Debt/Equity)." },
+  "Fertilizer": { rate: "Neutral", usd: "Partial Hedge", risk: "Gas Supply & Subsidy Policy", desc: "High pricing power, steady demand, and strong dividend consistency on PSX." },
+  "Holding": { rate: "Neutral", usd: "Partial Hedge", risk: "HoldCo Discount & Subsidiary Dividends", desc: "Diversified holding companies (e.g., ENGROH) with exposure across multiple sectors." },
   "Technology & Communication": { rate: "Neutral", usd: "Strong USD Beneficiary", risk: "Global IT Slowdown / Wage Inflation", desc: "Best long-term PKR devaluation hedge with scalable USD revenue." },
-  "Oil & Gas Exploration": { rate: "Neutral", usd: "USD-Linked Revenues", risk: "Circular Debt & Gas Receivables", desc: "Cheap multiples and USD-pegged earnings, watch Cash Conversion closely." },
-  "Oil & Gas Marketing": { rate: "Neutral", usd: "Partial Hedge", risk: "Inventory Losses & Circular Debt", desc: "Margin-controlled sector; debt-free OMCs outperform leveraged ones." },
+  "Oil & Gas Exploration": { rate: "Neutral", usd: "USD-Linked Revenues", risk: "Circular Debt & Gas Receivables", desc: "Cheap multiples and USD-pegged earnings, monitor Cash Conversion closely." },
+  "Oil & Gas Marketing": { rate: "Neutral", usd: "Partial Hedge", risk: "Inventory Losses & Circular Debt", desc: "Margin-controlled sector; debt-free OMCs outperform leveraged peers." },
+  "Refinery": { rate: "Neutral", usd: "USD Crack Spreads", risk: "Refinery Policy & Volatile Margins", desc: "Cyclical margins tied to global diesel/petrol spreads and upgrade policy." },
+  "Transport & Logistics": { rate: "Neutral", usd: "Trade Volume Linked", risk: "Import/Export Slowdown", desc: "Bulk terminal and port logistics businesses tied to Pakistan trade volumes." },
   "Cement": { rate: "Low Rate = Benefit", usd: "Coal Import Cost", risk: "Energy Costs & Construction Slowdown", desc: "Cyclical compounders that benefit strongly when KIBOR falls." },
   "Power Generation & Distribution": { rate: "Neutral", usd: "Tariff Indexed", risk: "IPP Contract Renegotiations & Circular Debt", desc: "High dividend yields but heavily tied to government policy and receivables." },
   "Pharmaceuticals": { rate: "Neutral", usd: "Raw Material Import Cost", risk: "PKR Devaluation & DRAP Pricing", desc: "Defensive healthcare demand; deregulation supports margin recovery." },
   "Textile Composite": { rate: "Low Rate = Benefit", usd: "Strong Exporter", risk: "Energy Tariffs & Cotton Crop", desc: "Export-driven earnings, sensitive to gas/electricity tariffs and KIBOR." },
   "Automobile Assembler": { rate: "Low Rate = Benefit", usd: "High Import Dependency", risk: "Auto Financing Rates & PKR Drop", desc: "Boom-bust cycle linked directly to interest rates and FX stability." },
-  "Chemicals / FMCG": { rate: "Neutral", usd: "Mixed / Import Cost", risk: "Consumer Purchasing Power", desc: "Strong brand moat and inflation pass-through ability." }
+  "Sugar": { rate: "Low Rate = Benefit", usd: "Export Quota Policy", risk: "Sugarcane Cost & Govt Export Bans", desc: "Seasonal agro-industrial plays; watch working capital debt and ethanol exports." },
+  "Food": { rate: "Neutral", usd: "Mixed / Dairy & Grain", risk: "Inflation & Raw Milk/Packaging Costs", desc: "Strong consumer staple brands with steady household demand." },
+  "Chemicals": { rate: "Neutral", usd: "Mixed / Petrochem Margins", risk: "Global PVC/PTA Spreads & Gas Costs", desc: "Includes industrial chemicals and consumer household/personal care leaders." },
+  "Engineering & Steel": { rate: "Low Rate = Benefit", usd: "Steel Scrap / Coil Imports", risk: "Construction Demand & High Debt", desc: "Highly sensitive to interest rates and infrastructure spending." },
+  "Real Estate": { rate: "Low Rate = Benefit", usd: "PKR Asset Hedge", risk: "Taxation & Project Execution", desc: "Land-bank and REIT/development plays that act as long-term inflation hedges." },
+  "Glass & Ceramics": { rate: "Low Rate = Benefit", usd: "Import Substitution", risk: "Gas Tariffs & Construction Cycle", desc: "Industrial glass/tile manufacturers tied to housing and auto demand." }
 };
 
 let stocksData = [];
 let sortState = { key: "aiScore", asc: false };
 let weights = { val: 20, prof: 25, debt: 15, div: 20, macro: 20 };
 
-function isNum(v) {
-  return v !== null && v !== undefined && v !== "" && !Number.isNaN(Number(v));
-}
+function isNum(v) { return v !== null && v !== undefined && v !== "" && !Number.isNaN(Number(v)); }
 function num(v) { return Number(v); }
 function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
 function fmt(v, dec = 1, suf = "") { return isNum(v) ? Number(v).toFixed(dec) + suf : "--"; }
+function fmtCompact(v) {
+  if (!isNum(v)) return "--";
+  const n = num(v);
+  if (n >= 1e9) return "PKR " + (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e7) return "PKR " + (n / 1e7).toFixed(2) + "Cr";
+  if (n >= 1e6) return "PKR " + (n / 1e6).toFixed(2) + "M";
+  return "PKR " + Math.round(n).toLocaleString("en-PK");
+}
 
-// Weighted average over ONLY available (non-null) sub-metrics
+// Backward-compatible adapter supporting both v3 (notes.*) and v1/v2 (flat fields)
+function normalizeStock(raw) {
+  const n = raw.notes || {};
+  return {
+    ...raw,
+    group: n.group ?? raw.group ?? "PSX Listed",
+    moat: n.moat ?? raw.moat ?? "",
+    circularDebtRisk: n.circularDebtRisk ?? raw.circularDebtRisk ?? false,
+    ocfQuality: n.ocfQuality ?? raw.ocfQuality ?? null,
+    usdHedge: n.usdHedge ?? raw.usdHedge ?? "Neutral",
+    rateImpact: n.rateImpact ?? raw.rateImpact ?? "Neutral",
+    div_streak_years: n.div_streak_years ?? raw.div_streak_years ?? null,
+    flags: Array.isArray(raw.flags) ? raw.flags : [],
+    status: raw.status || (raw.pe === null ? "exclude" : "investable"),
+    statusReason: raw.statusReason || "",
+    shariah: raw.shariah !== false,
+    kmi30: Boolean(raw.kmi30)
+  };
+}
+
 function weightedValidAvg(items) {
   let sum = 0, wTotal = 0;
   for (const [val, w] of items) {
@@ -386,14 +480,16 @@ function weightedValidAvg(items) {
   return wTotal > 0 ? Math.round(sum / wTotal) : null;
 }
 
-function scoreStock(s) {
+function scoreStock(raw) {
+  const s = normalizeStock(raw);
   const isBank = (s.sector || "").toLowerCase().includes("bank");
+  const flags = s.flags || [];
 
-  // 1. Valuation Score (null-safe, never coerces missing P/E or P/B to 0)
+  // 1. Valuation Score (null-safe)
   let pePts = null;
   if (isNum(s.pe)) {
     const pe = num(s.pe);
-    if (pe <= 0) pePts = 15; // Actual negative/zero earnings reported
+    if (pe <= 0) pePts = 15;
     else if (pe <= 5) pePts = 95;
     else if (pe <= 8) pePts = 82;
     else if (pe <= 12) pePts = 68;
@@ -415,14 +511,13 @@ function scoreStock(s) {
     ? weightedValidAvg([[pePts, 0.35], [pbPts, 0.65]])
     : weightedValidAvg([[pePts, 0.70], [pbPts, 0.30]]);
 
-  // 2. Profitability, Multi-Year Consistency & Cash Conversion Score
+  // 2. Profitability, Growth & Cash Conversion
   let roePts = null;
   if (isNum(s.roe)) {
     const roe = num(s.roe);
     roePts = roe >= 30 ? 95 : roe >= 20 ? 82 : roe >= 15 ? 68 : roe >= 10 ? 48 : roe >= 0 ? 25 : 10;
   }
 
-  // Prefer 3y/5y CAGR if present; cap single-year YoY spikes unless backed by cash conversion
   const multiGrowth = isNum(s.eps_cagr_5y) ? num(s.eps_cagr_5y)
                     : isNum(s.eps_cagr_3y) ? num(s.eps_cagr_3y)
                     : null;
@@ -431,23 +526,30 @@ function scoreStock(s) {
   let epsPts = null;
   if (effectiveGrowth !== null) {
     const isOneYearOnly = multiGrowth === null;
-    const cashStrong = isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) >= 0.8;
-    // Prevent 1-year windfall spikes (e.g. +500%) from inflating score beyond 82 without multi-year backing
-    const g = (isOneYearOnly && !cashStrong && effectiveGrowth > 35) ? 25 : effectiveGrowth;
-    epsPts = g >= 20 ? 92 : g >= 12 ? 78 : g >= 5 ? 62 : g >= 0 ? 45 : 18;
+    const cashStrong = isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) >= 0.8 && num(s.fcf_to_net_income) <= 3;
+    if (flags.includes("low_base")) {
+      epsPts = effectiveGrowth > 0 ? 55 : 20;
+    } else {
+      const g = (isOneYearOnly && !cashStrong && effectiveGrowth > 35) ? 25 : effectiveGrowth;
+      epsPts = g >= 20 ? 92 : g >= 12 ? 78 : g >= 5 ? 62 : g >= 0 ? 45 : 18;
+    }
   }
 
   let cashPts = null;
   if (isNum(s.fcf_to_net_income)) {
     const cr = num(s.fcf_to_net_income);
-    cashPts = cr >= 1.0 ? 96 : cr >= 0.8 ? 85 : cr >= 0.55 ? 62 : cr >= 0.25 ? 40 : 20;
+    if (flags.includes("extreme_fcf_ratio") || Math.abs(cr) > 3) {
+      cashPts = cr > 0 ? 50 : 20; // Distorted ratio treated cautiously
+    } else {
+      cashPts = cr >= 1.0 ? 96 : cr >= 0.8 ? 85 : cr >= 0.55 ? 62 : cr >= 0.25 ? 40 : 20;
+    }
   } else if (s.ocfQuality) {
     cashPts = s.ocfQuality === "High" ? 90 : s.ocfQuality.includes("Medium") ? 58 : s.ocfQuality === "Low" ? 30 : 65;
   }
 
   const profScore = weightedValidAvg([[roePts, 0.40], [epsPts, 0.30], [cashPts, 0.30]]);
 
-  // 3. Safety Score (Sector-Specific: Banks use ROA + Asset/CASA quality; Non-Banks use Debt/Equity)
+  // 3. Safety Score (Sector-Specific: Banks use ROA/NPL/CASA/CAR; Non-Banks use Debt/Equity)
   let debtScore = null;
   if (isBank) {
     let roaPts = null;
@@ -455,16 +557,11 @@ function scoreStock(s) {
       const roa = num(s.roa);
       roaPts = roa >= 2.0 ? 95 : roa >= 1.4 ? 84 : roa >= 0.9 ? 68 : roa >= 0.4 ? 48 : 25;
     }
-    let casaPts = null;
-    if (s.casaQuality) {
-      casaPts = s.casaQuality.includes("Very High") ? 95 : s.casaQuality.includes("High") ? 82 : 65;
-    }
-    let nplPts = null;
-    if (s.nplQuality) {
-      nplPts = s.nplQuality.includes("Very Low") ? 95 : s.nplQuality.includes("Low") ? 82 : 60;
-    }
-    debtScore = weightedValidAvg([[roaPts, 0.50], [casaPts, 0.25], [nplPts, 0.25]]);
-    if (debtScore === null) debtScore = 75; // Neutral bank baseline when ROA/CASA unavailable
+    let nplPts = isNum(s.npl) ? (num(s.npl) <= 2.5 ? 95 : num(s.npl) <= 5 ? 80 : 55) : null;
+    let casaPts = isNum(s.casa) ? (num(s.casa) >= 75 ? 95 : num(s.casa) >= 60 ? 80 : 60) : null;
+    let carPts = isNum(s.car) ? (num(s.car) >= 16 ? 95 : num(s.car) >= 12.5 ? 80 : 55) : null;
+    debtScore = weightedValidAvg([[roaPts, 0.55], [nplPts, 0.15], [casaPts, 0.15], [carPts, 0.15]]);
+    if (debtScore === null) debtScore = 75;
   } else if (isNum(s.debtToEquity)) {
     const de = num(s.debtToEquity);
     debtScore = de === 0 ? 98 : de <= 0.25 ? 90 : de <= 0.5 ? 76 : de <= 0.85 ? 55 : de <= 1.3 ? 35 : 15;
@@ -474,7 +571,11 @@ function scoreStock(s) {
   let divYieldPts = null;
   if (isNum(s.divYield)) {
     const dy = num(s.divYield);
-    divYieldPts = dy >= 11 ? 98 : dy >= 8 ? 85 : dy >= 5 ? 68 : dy >= 2 ? 48 : dy > 0 ? 30 : 20;
+    if (flags.includes("check_one_off_dividend")) {
+      divYieldPts = 78; // Flagged >12% yield capped until verified recurring
+    } else {
+      divYieldPts = dy >= 11 ? 96 : dy >= 8 ? 85 : dy >= 5 ? 68 : dy >= 2 ? 48 : dy > 0 ? 30 : 20;
+    }
   }
   let streakPts = null;
   if (isNum(s.div_streak_years)) {
@@ -491,21 +592,19 @@ function scoreStock(s) {
   else if ((s.usdHedge || "").includes("Partial") || (s.usdHedge || "").includes("Indexed")) macroScore += 8;
   else if ((s.usdHedge || "").includes("Importer")) macroScore -= 8;
 
-  if (s.shariah) macroScore += 4;
+  if (s.kmi30) macroScore += 5;
   if (s.moat && s.moat.length > 10) macroScore += 8;
   macroScore = clamp(macroScore, 20, 100);
 
-  // Re-normalize pillar weights across ONLY active (non-null) pillars
-  const pillarPairs = [
+  let total = weightedValidAvg([
     [valScore, weights.val],
     [profScore, weights.prof],
     [debtScore, weights.debt],
     [divScore, weights.div],
     [macroScore, weights.macro]
-  ];
-  let total = weightedValidAvg(pillarPairs) ?? 50;
+  ]) ?? 50;
 
-  // 6. Direct Structural Risk Penalties (Circular Debt & Import Margin Squeeze)
+  // 6. Direct Risk & Flag Penalties
   const riskNotes = [];
   if (s.circularDebtRisk) {
     const weakCash = (isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) < 0.65) ||
@@ -525,11 +624,16 @@ function scoreStock(s) {
     const nm = isNum(s.netMargin) ? num(s.netMargin) : null;
     if (nm !== null && nm >= 12) {
       total -= 3;
-      riskNotes.push(`Import FX Risk cushioned by strong ${nm.toFixed(1)}% Net Margin (-3 pts)`);
+      riskNotes.push(`Import FX Risk cushioned by ${nm.toFixed(1)}% Net Margin (-3 pts)`);
     } else {
       total -= 8;
       riskNotes.push("Import Cost & PKR Depreciation Margin Risk (-8 pts)");
     }
+  }
+
+  if (s.status === "exclude") {
+    total = Math.min(total, 45);
+    riskNotes.push(`Status Excluded: ${s.statusReason || "Failed screening criteria"}`);
   }
 
   total = clamp(Math.round(total), 5, 100);
@@ -590,9 +694,7 @@ function updateWeights() {
   renderAll();
 }
 
-function toggleWeights() {
-  document.getElementById("weightsPanel").classList.toggle("hidden");
-}
+function toggleWeights() { document.getElementById("weightsPanel").classList.toggle("hidden"); }
 
 function sortBy(key) {
   if (sortState.key === key) sortState.asc = !sortState.asc;
@@ -604,16 +706,22 @@ function renderAll() {
   const scored = stocksData.map(scoreStock);
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
   const sec = document.getElementById("sectorFilter").value;
-  const shariahOnly = document.getElementById("chkShariah").checked;
+  const stFilter = document.getElementById("statusFilter").value;
+  const kmi30Only = document.getElementById("chkKmi30").checked;
   const usdOnly = document.getElementById("chkUsd").checked;
   const lowDebtOnly = document.getElementById("chkLowDebt").checked;
   const highDivOnly = document.getElementById("chkHighDiv").checked;
   const noCircOnly = document.getElementById("chkNoCircDebt").checked;
 
   const filtered = scored.filter(s => {
+    if (!s.shariah) return false;
     if (q && !(`${s.symbol} ${s.name} ${s.group}`.toLowerCase().includes(q))) return false;
     if (sec !== "ALL" && s.sector !== sec) return false;
-    if (shariahOnly && !s.shariah) return false;
+    if (stFilter === "investable" && s.status !== "investable") return false;
+    if (stFilter === "inv_watch" && s.status === "exclude") return false;
+    if (stFilter === "watch" && s.status !== "watch") return false;
+    if (stFilter === "exclude" && s.status !== "exclude") return false;
+    if (kmi30Only && !s.kmi30) return false;
     if (usdOnly && !((s.usdHedge || "").includes("Strong") || (s.usdHedge || "").includes("USD"))) return false;
     if (lowDebtOnly && (!isNum(s.debtToEquity) || num(s.debtToEquity) >= 0.6)) return false;
     if (highDivOnly && (!isNum(s.divYield) || num(s.divYield) <= 6)) return false;
@@ -631,50 +739,74 @@ function renderAll() {
     return sortState.asc ? va - vb : vb - va;
   });
 
+  const invCount = filtered.filter(x => x.status === "investable").length;
+  const watchCount = filtered.filter(x => x.status === "watch").length;
   document.getElementById("kpiTotal").textContent = filtered.length;
-  const top = [...filtered].sort((a,b) => b.aiScore - a.aiScore)[0];
+  document.getElementById("kpiStatusSub").textContent = `Investable: ${invCount} | Watch: ${watchCount}`;
+
+  const topPool = filtered.filter(x => x.status !== "exclude");
+  const top = [...(topPool.length ? topPool : filtered)].sort((a,b) => b.aiScore - a.aiScore)[0];
   document.getElementById("kpiTopPick").textContent = top ? `${top.symbol}` : "--";
   document.getElementById("kpiTopScore").textContent = top ? `AI Score: ${top.aiScore}/100 (${top.sector})` : "No match";
+
   const withDiv = filtered.filter(x => isNum(x.divYield));
   const avgDiv = withDiv.length ? (withDiv.reduce((acc,x) => acc + num(x.divYield), 0) / withDiv.length).toFixed(1) : "--";
   document.getElementById("kpiAvgDiv").textContent = avgDiv === "--" ? "--%" : avgDiv + "%";
-  document.getElementById("kpiShariah").textContent = filtered.filter(x => x.shariah).length;
+  document.getElementById("kpiKmi30").textContent = filtered.filter(x => x.kmi30).length;
 
   const tbody = document.getElementById("stockTableBody");
   tbody.innerHTML = filtered.map(s => {
-    const chgClass = (s.changePct || 0) >= 0 ? "up" : "down";
-    const chgSign = (s.changePct || 0) >= 0 ? "+" : "";
+    const chgHtml = isNum(s.changePct)
+      ? `<span class="${num(s.changePct) >= 0 ? 'up' : 'down'}" style="font-size:0.74rem;">(${num(s.changePct) >= 0 ? '+' : ''}${num(s.changePct).toFixed(2)}%)</span>`
+      : `<span class="muted" style="font-size:0.74rem;">(--)</span>`;
     const peText = !isNum(s.pe) ? '<span class="muted">--</span>' : (num(s.pe) <= 0 ? '<span class="down">Loss</span>' : num(s.pe).toFixed(1) + 'x');
-    const grClass = !isNum(s.effectiveGrowth) ? 'muted' : (num(s.effectiveGrowth) >= 0 ? 'up' : 'down');
+    const grClass = !isNum(s.epsGrowth) ? 'muted' : (num(s.epsGrowth) >= 0 ? 'up' : 'down');
     const isBank = (s.sector || "").toLowerCase().includes("bank");
     const debtCell = isBank ? '<span class="muted" title="N/A for Commercial Banks">N/A (Bank)</span>' : fmt(s.debtToEquity, 2);
+    const range52 = (isNum(s.week52Low) && isNum(s.week52High))
+      ? `<span style="font-size:0.77rem;">${num(s.week52Low).toFixed(0)} – ${num(s.week52High).toFixed(0)}</span>`
+      : '<span class="muted">--</span>';
+
+    const statusBadge = s.status === "investable"
+      ? '<span class="badge live">Investable</span>'
+      : s.status === "watch"
+      ? '<span class="badge watch">Watch</span>'
+      : '<span class="badge risk">Exclude</span>';
+
+    const flagBadges = (s.flags || []).map(f => `<span class="badge risk">${f}</span>`).join(" ");
 
     return `
       <tr onclick="openModal('${s.symbol}')">
         <td><span class="score-pill ${getScoreClass(s.aiScore)}">${s.aiScore}</span></td>
         <td>
-          <div class="sym-main">${s.symbol} ${s.shariah ? '<span class="badge kmi">KMI</span>' : ''}</div>
-          <div class="sym-sub">${s.name} • ${s.group || 'PSX'}</div>
+          <div class="sym-main">
+            ${s.symbol}
+            ${s.kmi30 ? '<span class="badge kmi30">KMI-30</span>' : '<span class="badge kmi">KMI</span>'}
+          </div>
+          <div class="sym-sub">${s.name} • ${s.group}</div>
         </td>
         <td>${s.sector}</td>
-        <td><strong>${fmt(s.price, 2)}</strong> <span class="${chgClass}" style="font-size:0.75rem;">(${chgSign}${fmt(s.changePct, 2)}%)</span></td>
+        <td><strong>${fmt(s.price, 2)}</strong> ${chgHtml}</td>
         <td>${peText}</td>
         <td>${fmt(s.pb, 2, 'x')}</td>
         <td>${fmt(s.roe, 1, '%')}</td>
-        <td class="${grClass}">${fmt(s.effectiveGrowth, 1, '%')}</td>
+        <td class="${grClass}">${fmt(s.epsGrowth, 1, '%')}</td>
         <td>${debtCell}</td>
         <td style="color:var(--accent); font-weight:600;">${fmt(s.divYield, 1, '%')}</td>
+        <td>${range52}</td>
         <td>
+          ${statusBadge}
+          ${flagBadges}
           ${(s.usdHedge||'').includes('Strong') ? '<span class="badge usd">USD Hedge</span> ' : ''}
           ${(s.usdHedge||'').includes('Importer') ? '<span class="badge risk">Import Cost</span> ' : ''}
           ${s.circularDebtRisk ? '<span class="badge risk">Circular Debt ⚠️</span> ' : ''}
-          ${isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) >= 0.8 ? '<span class="badge live">Cash Conv ' + num(s.fcf_to_net_income).toFixed(2) + 'x</span>' : (s.ocfQuality === 'High' ? '<span class="badge live">Strong Cash Flow</span>' : '')}
+          ${isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) >= 0.8 && num(s.fcf_to_net_income) <= 3 ? '<span class="badge live">Cash ' + num(s.fcf_to_net_income).toFixed(2) + 'x</span>' : ''}
         </td>
       </tr>
     `;
   }).join("");
 
-  renderSectors(scored);
+  renderSectors(scored.filter(x => x.shariah));
 }
 
 function renderSectors(scored) {
@@ -696,7 +828,7 @@ function renderSectors(scored) {
 
     return `
       <div class="sector-card">
-        <h3><span>${sec}</span><span class="score-pill ${getScoreClass(avgScore)}">${avgScore}</span></h3>
+        <h3><span>${sec} (${list.length})</span><span class="score-pill ${getScoreClass(avgScore)}">${avgScore}</span></h3>
         <p style="font-size:0.78rem; color:var(--muted);">${info.desc}</p>
         <div class="sector-meta">
           <div>Top Pick: <strong style="color:#fff;">${topPick.symbol} (${topPick.aiScore})</strong></div>
@@ -718,22 +850,54 @@ function openModal(symbol) {
   const isBank = (s.sector || "").toLowerCase().includes("bank");
 
   document.getElementById("mTitle").textContent = `${s.symbol} — ${s.name} (AI Score: ${s.aiScore}/100)`;
-  document.getElementById("mSubtitle").textContent = `Sector: ${s.sector} | Group: ${s.group || 'N/A'} | Price: PKR ${fmt(s.price, 2)}`;
+  document.getElementById("mSubtitle").textContent = `Sector: ${s.sector} | Group: ${s.group} | Market Cap: ${fmtCompact(s.marketCap)}`;
+
+  const stBox = document.getElementById("mStatusBox");
+  if (s.status === "investable") {
+    stBox.style.background = "rgba(16,185,129,0.14)";
+    stBox.style.border = "1px solid rgba(16,185,129,0.35)";
+    stBox.innerHTML = `<strong style="color:#34d399;">✅ Status: INVESTABLE</strong> — ${s.statusReason}`;
+  } else if (s.status === "watch") {
+    stBox.style.background = "rgba(245,158,11,0.14)";
+    stBox.style.border = "1px solid rgba(245,158,11,0.35)";
+    stBox.innerHTML = `<strong style="color:#fbbf24;">👀 Status: WATCH</strong> — ${s.statusReason}`;
+  } else {
+    stBox.style.background = "rgba(239,68,68,0.14)";
+    stBox.style.border = "1px solid rgba(239,68,68,0.35)";
+    stBox.innerHTML = `<strong style="color:#f87171;">🚫 Status: EXCLUDE</strong> — ${s.statusReason}`;
+  }
 
   document.getElementById("mBadges").innerHTML = `
-    ${s.shariah ? '<span class="badge kmi">☪️ Shariah Compliant (KMI)</span>' : '<span class="badge">Conventional / Non-KMI</span>'}
-    <span class="badge usd">FX: ${s.usdHedge || 'Neutral'}</span>
-    <span class="badge">Rates: ${s.rateImpact || 'Neutral'}</span>
-    ${isNum(s.fcf_to_net_income) ? `<span class="badge ${num(s.fcf_to_net_income) >= 0.8 ? 'live' : 'risk'}">Cash Conversion: ${num(s.fcf_to_net_income).toFixed(2)}x</span>` : ''}
+    ${s.kmi30 ? '<span class="badge kmi30">☪️ KMI-30 Blue Chip</span>' : '<span class="badge kmi">☪️ KMI Shariah Compliant</span>'}
+    <span class="badge usd">FX: ${s.usdHedge}</span>
+    <span class="badge">Rates: ${s.rateImpact}</span>
     ${isNum(s.div_streak_years) ? `<span class="badge live">Div Streak: ${s.div_streak_years} yrs</span>` : ''}
-    ${isBank && isNum(s.roa) ? `<span class="badge">ROA: ${num(s.roa).toFixed(2)}%</span>` : ''}
+    ${(s.flags || []).map(f => `<span class="badge risk">🚩 ${f}</span>`).join("")}
   `;
+
+  const metrics = [
+    ["Price", "PKR " + fmt(s.price, 2)],
+    ["52W Low / High", (isNum(s.week52Low) && isNum(s.week52High)) ? `${num(s.week52Low).toFixed(1)} – ${num(s.week52High).toFixed(1)}` : "--"],
+    ["EPS (TTM)", isNum(s.eps) ? "PKR " + num(s.eps).toFixed(2) : "--"],
+    ["DPS (FY)", isNum(s.dividendPerShare) ? "PKR " + num(s.dividendPerShare).toFixed(2) : "--"],
+    ["FCF / Net Profit", isNum(s.fcf_to_net_income) ? num(s.fcf_to_net_income).toFixed(2) + "x" : "--"],
+    ["Net Margin", fmt(s.netMargin, 1, "%")],
+    ["Daily Traded Val", fmtCompact(s.avgTradedValue)],
+    ["Next Ex-Div", s.nextExDivDate || "--"]
+  ];
+  if (isBank) {
+    metrics.push(["ROA", fmt(s.roa, 2, "%")]);
+    metrics.push(["NPL / CASA / CAR", `${fmt(s.npl,1,'%')} / ${fmt(s.casa,1,'%')} / ${fmt(s.car,1,'%')}`]);
+  }
+  document.getElementById("mMetricsStrip").innerHTML = metrics.map(([lbl, val]) => `
+    <div class="m-box"><div class="ml">${lbl}</div><div class="mv">${val}</div></div>
+  `).join("");
 
   const p = s.pillars;
   const pillarRows = [
     ["Valuation (P/E & P/B)", p.valScore],
     ["Profitability, Growth & Cash Conversion", p.profScore],
-    [isBank ? "Bank Strength (ROA / CASA / NPL)" : "Balance Sheet Safety (Low Debt)", p.debtScore],
+    [isBank ? "Bank Strength (ROA / NPL / CASA / CAR)" : "Balance Sheet Safety (Low Debt)", p.debtScore],
     ["Dividend Yield & Streak", p.divScore],
     ["Macro Fit, Moat & Governance", p.macroScore]
   ];
@@ -748,22 +912,26 @@ function openModal(symbol) {
   const risks = [...s.riskNotes];
   if (isNum(s.pe) && num(s.pe) > 0 && num(s.pe) <= 7) strengths.push(`Attractive Valuation: Low P/E of ${num(s.pe).toFixed(1)}x.`);
   if (isNum(s.roe) && num(s.roe) >= 20) strengths.push(`High Capital Efficiency: Strong ROE of ${num(s.roe).toFixed(1)}%.`);
-  if (isNum(s.divYield) && num(s.divYield) >= 7) strengths.push(`Strong Passive Income: Dividend Yield of ${num(s.divYield).toFixed(1)}%.`);
+  if (isNum(s.divYield) && num(s.divYield) >= 7 && !(s.flags||[]).includes("check_one_off_dividend")) strengths.push(`Strong Passive Income: Dividend Yield of ${num(s.divYield).toFixed(1)}%.`);
   if (isNum(s.div_streak_years) && num(s.div_streak_years) >= 10) strengths.push(`Proven Payout Consistency: ${s.div_streak_years}+ years of dividends.`);
-  if (isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) >= 0.85) strengths.push(`Real Cash Earnings: FCF/Net Profit conversion of ${num(s.fcf_to_net_income).toFixed(2)}x.`);
+  if (isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) >= 0.85 && num(s.fcf_to_net_income) <= 3) strengths.push(`Real Cash Earnings: FCF/Net Profit conversion of ${num(s.fcf_to_net_income).toFixed(2)}x.`);
   if (!isBank && isNum(s.debtToEquity) && num(s.debtToEquity) <= 0.25) strengths.push(`Low Leverage: Debt/Equity of ${num(s.debtToEquity).toFixed(2)}.`);
-  if (isBank && s.casaQuality) strengths.push(`Banking Moat: CASA ${s.casaQuality}, Asset Quality ${s.nplQuality || 'Sound'}.`);
   if ((s.usdHedge || "").includes("Strong")) strengths.push(`PKR Depreciation Hedge: Revenue linked to USD.`);
   if (s.moat) strengths.push(`Competitive Moat: ${s.moat}.`);
 
   if (!isBank && isNum(s.debtToEquity) && num(s.debtToEquity) > 0.7) risks.push(`High Leverage (D/E ${num(s.debtToEquity).toFixed(2)}): Sensitive to KIBOR rates.`);
   if (isNum(s.pe) && num(s.pe) > 15) risks.push(`Growth Priced In: P/E of ${num(s.pe).toFixed(1)}x requires consistent future earnings.`);
   if (isNum(s.pe) && num(s.pe) <= 0) risks.push(`Negative/Zero Earnings: Profitability under pressure.`);
-  if (isNum(s.effectiveGrowth) && num(s.effectiveGrowth) > 35 && !isNum(s.eps_cagr_3y)) risks.push(`Single-Year EPS Spike (${num(s.effectiveGrowth).toFixed(1)}%): Verify 3–5 yr earnings sustainability.`);
+  if ((s.flags || []).includes("low_base")) risks.push(`Low-Base EPS Distortion (${fmt(s.epsGrowth,1,'%')}): Do not extrapolate 1-year jump.`);
+  if ((s.flags || []).includes("check_one_off_dividend")) risks.push(`High Dividend Alert (${fmt(s.divYield,1,'%')}): Verify if payout includes a one-off special dividend.`);
+  if ((s.flags || []).includes("extreme_fcf_ratio")) risks.push(`Extreme Cash Ratio (${fmt(s.fcf_to_net_income,2,'x')}): Working capital or one-off cash flow distortion.`);
   if (risks.length === 0) risks.push(`Standard market volatility & macro/tax policy shifts in Pakistan.`);
 
-  document.getElementById("mStrengths").innerHTML = (strengths.length ? strengths : ["Review latest annual financial report for qualitative drivers."]).map(x => `<li>${x}</li>`).join("");
+  document.getElementById("mStrengths").innerHTML = (strengths.length ? strengths : ["Review latest annual report on PSX Data Portal."]).map(x => `<li>${x}</li>`).join("");
   document.getElementById("mRisks").innerHTML = risks.map(x => `<li>${x}</li>`).join("");
+
+  document.getElementById("mProvenance").textContent =
+    `Price Source: ${s.priceSource || '--'} (${s.priceAsOf || '--'}) | Fundamentals As Of: ${s.fundamentalsAsOf || '--'}`;
 
   document.getElementById("mLinks").innerHTML = `
     <a href="https://dps.psx.com.pk/company/${s.symbol}" target="_blank" rel="noopener">🏛️ Verify on PSX Data Portal</a>
@@ -800,6 +968,34 @@ function calcSIP() {
   document.getElementById("sipAnnualDiv").textContent = fmtPKR(fv * d);
 }
 
+function applyJsonPayload(json, badgeLabel) {
+  stocksData = Array.isArray(json) ? json : (json.stocks || []);
+  document.getElementById("dataStatusBadge").className = "badge live";
+  document.getElementById("dataStatusBadge").textContent = badgeLabel;
+  document.getElementById("lastUpdatedBadge").textContent = "Updated: " + (json.lastUpdated || "Today");
+
+  const shEl = document.getElementById("shariahSourceBadge");
+  if (json.shariahSource) {
+    shEl.className = json.shariahSource.includes("fallback") ? "badge watch" : "badge kmi";
+    shEl.textContent = `☪️ ${json.shariahSource} (${json.shariahAsOf || '--'})`;
+  } else {
+    shEl.className = "badge kmi";
+    shEl.textContent = "☪️ KMI Shariah";
+  }
+
+  const warnBox = document.getElementById("warningsBanner");
+  const warnList = document.getElementById("warningsList");
+  if (Array.isArray(json.warnings) && json.warnings.length > 0) {
+    warnList.innerHTML = json.warnings.map(w => `<li>${w}</li>`).join("");
+    warnBox.classList.remove("hidden");
+  } else {
+    warnBox.classList.add("hidden");
+  }
+
+  populateSectorDropdown(stocksData.filter(x => x.shariah !== false));
+  renderAll();
+}
+
 async function loadDataFile(manualClick = false) {
   const statusEl = document.getElementById("dataStatusBadge");
   const updEl = document.getElementById("lastUpdatedBadge");
@@ -808,19 +1004,17 @@ async function loadDataFile(manualClick = false) {
     if (!res.ok) throw new Error("JSON not found");
     const json = await res.json();
     if (!Array.isArray(json.stocks) || json.stocks.length === 0) throw new Error("Empty stocks");
-    stocksData = json.stocks;
-    statusEl.className = "badge live";
-    statusEl.textContent = "🟢 Live Daily Data (psx_data.json)";
-    updEl.textContent = "Updated: " + (json.lastUpdated || "Today");
+    applyJsonPayload(json, "🟢 Live Daily Data (psx_data.json)");
   } catch (err) {
     stocksData = BASELINE_STOCKS;
     statusEl.className = "badge demo";
     statusEl.textContent = "🟡 Baseline Template (Connect psx_data.json)";
     updEl.textContent = "Source: Built-in Template";
+    document.getElementById("warningsBanner").classList.add("hidden");
+    populateSectorDropdown(stocksData);
+    renderAll();
     if (manualClick) alert("psx_data.json file nahi mili. GitHub Actions run karein ya 'Upload psx_data.json' use karein.");
   }
-  populateSectorDropdown(stocksData);
-  renderAll();
 }
 
 function handleManualUpload(e) {
@@ -830,12 +1024,7 @@ function handleManualUpload(e) {
   reader.onload = ev => {
     try {
       const json = JSON.parse(ev.target.result);
-      stocksData = Array.isArray(json) ? json : (json.stocks || []);
-      document.getElementById("dataStatusBadge").className = "badge live";
-      document.getElementById("dataStatusBadge").textContent = "🟢 Loaded Uploaded JSON";
-      document.getElementById("lastUpdatedBadge").textContent = "Updated: " + (json.lastUpdated || "Custom Upload");
-      populateSectorDropdown(stocksData);
-      renderAll();
+      applyJsonPayload(json, "🟢 Loaded Uploaded JSON");
     } catch {
       alert("Invalid JSON file format.");
     }
