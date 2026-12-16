@@ -11,7 +11,7 @@ FALLBACK_SHARIAH = {
     "FCCL", "FFC", "FFL", "GAL", "GHNI", "GLAXO", "HCAR", "HUBC", "LUCK",
     "MARI", "MEBL", "MLCF", "MTL", "NML", "NRL", "OGDC", "PAEL", "PPL",
     "PRL", "PSO", "SAZEW", "SEARL", "SNGP", "SSGC", "SYS", "TREET",
-    "POL", "ABOT", "CHCC", "PIOC", "KOHC", "COLG", "FABL", "ILP", "HINOON",
+    "ABOT", "CHCC", "PIOC", "KOHC", "COLG", "FABL", "ILP", "HINOON",
     "NATF", "UNITY", "ISL", "MUGHAL", "TGL", "AVN", "JVDC", "DCR", "APL"
 }
 
@@ -248,6 +248,9 @@ def main():
             continue
         if mcap < MIN_MARKET_CAP_PKR:
             continue
+        # Only include official PSX Shariah-compliant (KMI) stocks
+        if sym not in shariah_pool:
+            continue
 
         psx_sector = map_psx_sector(sym, d[2], d[3])
         meta = PSX_METADATA.get(sym, {})
@@ -324,20 +327,20 @@ def main():
             "rateImpact": meta.get("rateImpact", default_rate),
             "casaQuality": meta.get("casaQuality"),
             "nplQuality": meta.get("nplQuality"),
-            "shariah": sym in shariah_pool,
+            "shariah": True,
             "moat": meta.get("moat", "")
         })
 
     output = {
         "lastUpdated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5))).strftime("%Y-%m-%d %I:%M %p PKT"),
-        "source": "PSX Data Portal (Prices & KMI Shariah) + TradingView Pakistan Scanner",
+        "source": "PSX Data Portal (Prices & KMI Shariah Only) + TradingView Pakistan Scanner",
         "schemaVersion": 2,
         "stocks": stocks
     }
 
     with open("psx_data.json", "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2)
-    print(f"Saved {len(stocks)} clean investable stocks to psx_data.json")
+    print(f"Saved {len(stocks)} Shariah-compliant investable stocks to psx_data.json")
 
 if __name__ == "__main__":
     main()
