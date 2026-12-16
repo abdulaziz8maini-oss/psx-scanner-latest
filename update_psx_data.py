@@ -1,19 +1,24 @@
-import json
 import datetime
+import json
+import math
+import os
+import sys
 import requests
 from bs4 import BeautifulSoup
 
-# Minimum Market Cap: PKR 1.5 Billion (filters out tiny illiquid/penny traps)
-MIN_MARKET_CAP_PKR = 1_500_000_000
+# Minimum Market Cap: PKR 5 Billion
+MIN_MARKET_CAP_PKR = 5_000_000_000
 
-FALLBACK_SHARIAH = {
-    "AIRLINK", "ATRL", "CNERGY", "CPHL", "DGKC", "EFERT", "ENGROH", "FATIMA",
-    "FCCL", "FFC", "FFL", "GAL", "GHNI", "GLAXO", "HCAR", "HUBC", "LUCK",
-    "MARI", "MEBL", "MLCF", "MTL", "NML", "NRL", "OGDC", "PAEL", "PPL",
-    "PRL", "PSO", "SAZEW", "SEARL", "SNGP", "SSGC", "SYS", "TREET",
-    "ABOT", "CHCC", "PIOC", "KOHC", "COLG", "FABL", "ILP", "HINOON",
-    "NATF", "UNITY", "ISL", "MUGHAL", "TGL", "AVN", "JVDC", "DCR", "APL"
+# Official KMI-30 constituent fallback list (effective 9 Dec 2026)
+KMI30_FALLBACK_AS_OF = "2026-12-09"
+KMI30_FALLBACK = {
+    "AIRLINK", "ATRL", "CNERGY", "DGKC", "EFERT", "ENGROH", "FATIMA",
+    "FCCL", "FFC", "FFL", "GHNI", "HUBC", "LUCK", "MARI", "MEBL",
+    "MLCF", "MTL", "NCPL", "NML", "NRL", "OGDC", "PAEL", "PIBTL",
+    "PPL", "PRL", "PSO", "SAZEW", "SEARL", "SNGP", "SYS"
 }
+
+PKT_TZ = datetime.timezone(datetime.timedelta(hours=5))
 
 SYMBOL_SECTOR_MAP = {
     # Commercial Banks
@@ -22,15 +27,19 @@ SYMBOL_SECTOR_MAP = {
     "ABL": "Commercial Banks", "BOP": "Commercial Banks", "FABL": "Commercial Banks",
     "AKBL": "Commercial Banks", "NBP": "Commercial Banks", "SNBL": "Commercial Banks",
     "BIPL": "Commercial Banks", "SCBPL": "Commercial Banks", "JSBL": "Commercial Banks",
+    # Holding & Real Estate
+    "ENGROH": "Holding",
+    "JVDC": "Real Estate", "DCR": "Real Estate",
     # Oil & Gas Exploration
     "OGDC": "Oil & Gas Exploration", "PPL": "Oil & Gas Exploration",
     "MARI": "Oil & Gas Exploration", "POL": "Oil & Gas Exploration",
-    # Oil & Gas Marketing & Refineries
+    # Oil & Gas Marketing, Refineries & Logistics
     "PSO": "Oil & Gas Marketing", "APL": "Oil & Gas Marketing",
     "WAFI": "Oil & Gas Marketing", "SNGP": "Oil & Gas Marketing", "SSGC": "Oil & Gas Marketing",
     "ATRL": "Refinery", "NRL": "Refinery", "PRL": "Refinery", "CNERGY": "Refinery",
+    "PIBTL": "Transport & Logistics",
     # Fertilizer
-    "FFC": "Fertilizer", "EFERT": "Fertilizer", "FATIMA": "Fertilizer", "ENGROH": "Fertilizer",
+    "FFC": "Fertilizer", "EFERT": "Fertilizer", "FATIMA": "Fertilizer",
     # Cement
     "LUCK": "Cement", "DGKC": "Cement", "MLCF": "Cement", "FCCL": "Cement",
     "CHCC": "Cement", "PIOC": "Cement", "KOHC": "Cement", "ACPL": "Cement",
@@ -56,13 +65,18 @@ SYMBOL_SECTOR_MAP = {
     # Automobile Assembler
     "INDU": "Automobile Assembler", "HCAR": "Automobile Assembler",
     "MTL": "Automobile Assembler", "SAZEW": "Automobile Assembler",
-    "GAL": "Automobile Assembler", "GHNI": "Automobile Assembler", "DFML": "Automobile Assembler",
-    # Chemicals / FMCG / Food
-    "COLG": "Chemicals / FMCG", "NESTLE": "Chemicals / FMCG", "UPFL": "Chemicals / FMCG",
-    "NATF": "Chemicals / FMCG", "FFL": "Chemicals / FMCG", "UNITY": "Chemicals / FMCG",
-    "TREET": "Chemicals / FMCG", "EPCL": "Chemicals / FMCG", "LOTCHEM": "Chemicals / FMCG",
-    "DOL": "Chemicals / FMCG", "ICI": "Chemicals / FMCG", "LCI": "Chemicals / FMCG",
-    "PKGS": "Chemicals / FMCG", "TOMCL": "Chemicals / FMCG",
+    "GAL": "Automobile Assembler", "GHNI": "Automobile Assembler",
+    "DFML": "Automobile Assembler", "HINO": "Automobile Assembler",
+    # Sugar
+    "SHSML": "Sugar", "KPUS": "Sugar", "AABS": "Sugar", "ALNRS": "Sugar",
+    "MRNS": "Sugar", "MIRKS": "Sugar", "SASML": "Sugar", "BAFS": "Sugar", "JSML": "Sugar",
+    # Food
+    "NESTLE": "Food", "UPFL": "Food", "FCEPL": "Food", "NATF": "Food",
+    "FFL": "Food", "TOMCL": "Food", "MFFL": "Food",
+    # Chemicals (remaining chemical & household/consumer chemical companies)
+    "COLG": "Chemicals", "TREET": "Chemicals", "UNITY": "Chemicals",
+    "EPCL": "Chemicals", "LOTCHEM": "Chemicals", "DOL": "Chemicals",
+    "ICI": "Chemicals", "LCI": "Chemicals", "PKGS": "Chemicals",
     # Engineering & Steel / Glass
     "MUGHAL": "Engineering & Steel", "ISL": "Engineering & Steel",
     "ASTL": "Engineering & Steel", "INIL": "Engineering & Steel",
@@ -70,15 +84,15 @@ SYMBOL_SECTOR_MAP = {
     "TGL": "Glass & Ceramics", "GHGL": "Glass & Ceramics",
 }
 
-# Qualitative & Multi-Year Curated Metadata (optional fields enrich live API data without inventing missing ratios)
+# Hand-written qualitative metadata (placed strictly inside "notes"; never overrides measured values)
 PSX_METADATA = {
-    "MEBL": {"group": "Noor Financial / Islamic", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 15, "casaQuality": "Very High", "nplQuality": "Very Low (<2%)", "moat": "Strongest Islamic Retail Banking Deposit Moat"},
-    "FABL": {"group": "Faysal / Ithmaar", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 7, "casaQuality": "High", "nplQuality": "Low", "moat": "Full-Fledged Converted Islamic Bank"},
-    "MCB": {"group": "Nishat / Mansha", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 18, "casaQuality": "Very High", "nplQuality": "Low", "moat": "High Current Account Mix & Consistent Dividends"},
-    "UBL": {"group": "Bestway Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 15, "casaQuality": "High", "nplQuality": "Low", "moat": "Strong Treasury & Digital Banking"},
-    "HBL": {"group": "Aga Khan Fund (AKFED)", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 14, "casaQuality": "High", "nplQuality": "Moderate", "moat": "Largest Branch Network & Intl Presence"},
-    "BAFL": {"group": "Abu Dhabi Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 12, "casaQuality": "High", "nplQuality": "Low", "moat": "Strong Retail & Consumer Financing Franchise"},
-    "BAHL": {"group": "Habib Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 16, "casaQuality": "High", "nplQuality": "Very Low", "moat": "Strong Trade Finance & Low NPLs"},
+    "MEBL": {"group": "Noor Financial / Islamic", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 15, "moat": "Strongest Islamic Retail Banking Deposit Moat"},
+    "FABL": {"group": "Faysal / Ithmaar", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 7, "moat": "Full-Fledged Converted Islamic Bank"},
+    "MCB": {"group": "Nishat / Mansha", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 18, "moat": "High Current Account Mix & Consistent Dividends"},
+    "UBL": {"group": "Bestway Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 15, "moat": "Strong Treasury & Digital Banking"},
+    "HBL": {"group": "Aga Khan Fund (AKFED)", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 14, "moat": "Largest Branch Network & Intl Presence"},
+    "BAFL": {"group": "Abu Dhabi Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 12, "moat": "Strong Retail & Consumer Financing Franchise"},
+    "BAHL": {"group": "Habib Group", "circularDebtRisk": False, "usdHedge": "Neutral", "rateImpact": "High-Rate Positive", "ocfQuality": "High", "div_streak_years": 16, "moat": "Strong Trade Finance & Low NPLs"},
     "SYS": {"group": "Systems Group", "circularDebtRisk": False, "usdHedge": "Strong Exporter", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 10, "moat": "Largest Pakistani IT Exporter (USD Revenue)"},
     "EFERT": {"group": "Engro Corp", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 11, "moat": "Pricing Power & Strong Urea Distribution"},
     "FFC": {"group": "Fauji Foundation", "circularDebtRisk": False, "usdHedge": "Partial Hedge", "rateImpact": "Neutral", "ocfQuality": "High", "div_streak_years": 20, "moat": "Urea Market Leader & High Cash Reserves"},
@@ -106,29 +120,54 @@ PSX_METADATA = {
     "AIRLINK": {"group": "Muzzaffar Hayat", "circularDebtRisk": False, "usdHedge": "Importer Risk", "rateImpact": "Low-Rate Positive", "ocfQuality": "Medium", "div_streak_years": 3, "moat": "Leading Smartphone Assembler & Distributor"},
 }
 
+
+def now_pkt_str():
+    return datetime.datetime.now(PKT_TZ).strftime("%Y-%m-%d %I:%M %p PKT")
+
+
 def clean_num(val, decimals=2):
     """Keep missing values as None instead of coercing to 0."""
     if val is None:
         return None
     try:
         num = float(val)
-        if num != num:  # NaN check
+        if not math.isfinite(num):
             return None
         return round(num, decimals)
     except (TypeError, ValueError):
         return None
+
 
 def is_non_common_share(name):
     n = (name or "").lower()
     blocked_terms = ("rights", "letter of right", "preference", "pref.", "warrant")
     return any(term in n for term in blocked_terms)
 
+
+def load_previous_prices(filepath="psx_data.json"):
+    if not os.path.exists(filepath):
+        return {}
+    try:
+        with open(filepath, "r", encoding="utf-8") as f:
+            prev = json.load(f)
+        return {
+            s["symbol"]: s["price"]
+            for s in prev.get("stocks", [])
+            if s.get("symbol") and s.get("price") is not None
+        }
+    except Exception:
+        return {}
+
+
 def fetch_psx_dps_prices():
+    """Fetch official latest prices from PSX Data Portal Market Watch (unchanged)."""
     prices = {}
+    fetched_at = now_pkt_str()
     try:
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
         r = requests.get("https://dps.psx.com.pk/market-watch", headers=headers, timeout=15)
         if r.status_code == 200:
+            fetched_at = now_pkt_str()
             soup = BeautifulSoup(r.text, "html.parser")
             for row in soup.select("table tbody tr"):
                 cols = [c.get_text(strip=True) for c in row.find_all("td")]
@@ -141,9 +180,11 @@ def fetch_psx_dps_prices():
         print(f"PSX DPS Market Watch fetched {len(prices)} symbols.")
     except Exception as e:
         print(f"PSX DPS price fallback triggered: {e}")
-    return prices
+    return prices, fetched_at
 
-def fetch_psx_shariah_lists():
+
+def fetch_psx_shariah_lists(warnings):
+    """Fetch live KMI-30 and KMI All Share lists; fall back cleanly if unavailable."""
     kmi30 = set()
     kmi_all = set()
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -160,10 +201,26 @@ def fetch_psx_shariah_lists():
         except Exception as e:
             print(f"PSX {idx_code} fetch warning: {e}")
 
-    shariah_pool = kmi30 | kmi_all
-    if len(shariah_pool) < 20:
-        shariah_pool = FALLBACK_SHARIAH
-    return shariah_pool, kmi30
+    today_pkt = datetime.datetime.now(PKT_TZ).date()
+    fallback_date = datetime.date.fromisoformat(KMI30_FALLBACK_AS_OF)
+
+    if len(kmi30) >= 20:
+        active_kmi30 = kmi30
+        shariah_pool = kmi30 | kmi_all
+        shariah_source = "KMI live list"
+        shariah_as_of = today_pkt.isoformat()
+    else:
+        active_kmi30 = KMI30_FALLBACK
+        shariah_pool = KMI30_FALLBACK | kmi_all
+        shariah_source = "fallback list"
+        shariah_as_of = KMI30_FALLBACK_AS_OF
+        if (today_pkt - fallback_date).days > 183:
+            warnings.append(
+                f"Shariah fallback list (as of {KMI30_FALLBACK_AS_OF}) is older than 6 months."
+            )
+
+    return shariah_pool, active_kmi30, shariah_source, shariah_as_of
+
 
 def map_psx_sector(sym, tv_sector, tv_industry):
     if sym in SYMBOL_SECTOR_MAP:
@@ -196,9 +253,14 @@ def map_psx_sector(sym, tv_sector, tv_industry):
         return "Automobile Assembler"
     if "steel" in ind or "metal" in ind or "electrical" in ind or "machinery" in ind:
         return "Engineering & Steel"
-    if "food" in ind or "household" in ind or "personal" in ind or "chemical" in ind or "consumer" in sec:
-        return "Chemicals / FMCG"
+    if "sugar" in ind:
+        return "Sugar"
+    if "food" in ind or "beverage" in ind:
+        return "Food"
+    if "household" in ind or "personal" in ind or "chemical" in ind or "consumer" in sec:
+        return "Chemicals"
     return tv_sector or "Other"
+
 
 def fetch_tradingview_psx():
     url = "https://scanner.tradingview.com/pakistan/scan"
@@ -207,11 +269,14 @@ def fetch_tradingview_psx():
         "market_cap_basic", "price_earnings_ttm", "price_book_fq",
         "price_book_ratio", "return_on_equity", "debt_to_equity",
         "dividends_yield_current", "earnings_per_share_diluted_yoy_growth_ttm",
-        "free_cash_flow_margin_ttm", "net_margin", "return_on_assets"
+        "free_cash_flow_margin_ttm", "net_margin", "return_on_assets",
+        "earnings_per_share_basic_ttm", "dps_common_stock_prim_issue_fy",
+        "price_52_week_low", "price_52_week_high", "Value.Traded"
     ]
+    mid_columns = ext_columns[:17]
     core_columns = ext_columns[:15]
 
-    for cols in (ext_columns, core_columns):
+    for cols in (ext_columns, mid_columns, core_columns):
         payload = {
             "filter": [{"left": "type", "operation": "in_range", "right": ["stock"]}],
             "options": {"lang": "en"},
@@ -220,56 +285,107 @@ def fetch_tradingview_psx():
             "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"},
             "range": [0, 300]
         }
-        r = requests.post(url, json=payload, timeout=25)
-        if r.status_code == 200:
-            rows = r.json().get("data", [])
-            print(f"TradingView PSX Scanner fetched {len(rows)} stocks ({len(cols)} cols).")
-            return rows, len(cols)
-        print(f"TradingView query with {len(cols)} cols returned {r.status_code}, retrying fallback...")
+        try:
+            r = requests.post(url, json=payload, timeout=25)
+            if r.status_code == 200:
+                fetched_at = now_pkt_str()
+                rows = r.json().get("data", [])
+                print(f"TradingView PSX Scanner fetched {len(rows)} stocks ({len(cols)} cols).")
+                return rows, cols, fetched_at
+            print(f"TradingView query with {len(cols)} cols returned {r.status_code}, retrying fallback...")
+        except Exception as e:
+            print(f"TradingView query error ({len(cols)} cols): {e}")
 
-    r.raise_for_status()
+    return [], core_columns, now_pkt_str()
+
 
 def main():
-    dps_prices = fetch_psx_dps_prices()
-    shariah_pool, kmi30_set = fetch_psx_shariah_lists()
-    tv_rows, col_count = fetch_tradingview_psx()
+    warnings = []
+    prev_prices = load_previous_prices("psx_data.json")
+
+    dps_prices, dps_fetch_time = fetch_psx_dps_prices()
+    shariah_pool, active_kmi30, shariah_source, shariah_as_of = fetch_psx_shariah_lists(warnings)
+    tv_rows, tv_cols, tv_fetch_time = fetch_tradingview_psx()
+
+    # Safety check: abort without overwriting psx_data.json if fetch was incomplete
+    if len(dps_prices) < 20 or len(tv_rows) < 100:
+        print(
+            f"ERROR: Safety check failed — fetched {len(dps_prices)} PSX prices (min 20) "
+            f"and {len(tv_rows)} fundamentals rows (min 100). "
+            f"psx_data.json was NOT overwritten.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     stocks = []
     for item in tv_rows:
-        d = item["d"]
-        sym = d[0]
-        name = d[1] or sym
-        price = dps_prices.get(sym) or d[4] or 0
-        mcap = d[6] or 0
-
-        if not price or price < 2.0:
+        c = dict(zip(tv_cols, item["d"]))
+        sym = c.get("name")
+        name = c.get("description") or sym
+        if not sym:
             continue
+
+        if sym in dps_prices:
+            raw_price = dps_prices[sym]
+            price_source = "PSX Data Portal (market-watch)"
+            price_as_of = dps_fetch_time
+        else:
+            raw_price = c.get("close")
+            price_source = "TradingView Pakistan Scanner"
+            price_as_of = tv_fetch_time
+
+        price = clean_num(raw_price)
+        if price == 0:
+            warnings.append(f"{sym}: price is zero (skipped).")
+            continue
+        if price is None or price < 2.0:
+            continue
+
         if is_non_common_share(name):
             continue
-        if mcap < MIN_MARKET_CAP_PKR:
+
+        mcap = clean_num(c.get("market_cap_basic"), 0)
+        if mcap is None or mcap < MIN_MARKET_CAP_PKR:
             continue
-        # Only include official PSX Shariah-compliant (KMI) stocks
+
+        # Only include PSX Shariah-compliant stocks
         if sym not in shariah_pool:
             continue
 
-        psx_sector = map_psx_sector(sym, d[2], d[3])
+        # Check >20% price move vs previous psx_data.json
+        prev_price = prev_prices.get(sym)
+        if prev_price and prev_price > 0:
+            pct_move = (price - prev_price) / prev_price * 100.0
+            if abs(pct_move) > 20.0:
+                warnings.append(
+                    f"{sym}: price moved {pct_move:+.1f}% vs previous psx_data.json ({prev_price} -> {price})."
+                )
+
+        psx_sector = map_psx_sector(sym, c.get("sector"), c.get("industry"))
         meta = PSX_METADATA.get(sym, {})
 
-        pe = clean_num(d[7])
-        pb = clean_num(d[8] if d[8] is not None else d[9])
-        roe = clean_num(d[10])
-        de = clean_num(d[11])
-        div_yield = clean_num(d[12])
-        eps_growth = clean_num(d[13])
-        fcf_margin = clean_num(d[14])
-        net_margin = clean_num(d[15]) if col_count > 15 else None
-        roa = clean_num(d[16]) if col_count > 16 else None
+        pe = clean_num(c.get("price_earnings_ttm"))
+        pb_raw = c.get("price_book_fq") if c.get("price_book_fq") is not None else c.get("price_book_ratio")
+        pb = clean_num(pb_raw)
+        roe = clean_num(c.get("return_on_equity"))
+        de = clean_num(c.get("debt_to_equity"))
+        div_yield = clean_num(c.get("dividends_yield_current"))
+        eps_growth = clean_num(c.get("earnings_per_share_diluted_yoy_growth_ttm"))
+        fcf_margin = clean_num(c.get("free_cash_flow_margin_ttm"))
+        net_margin = clean_num(c.get("net_margin"))
+        roa = clean_num(c.get("return_on_assets"))
+        eps = clean_num(c.get("earnings_per_share_basic_ttm"))
+        div_per_share = clean_num(c.get("dps_common_stock_prim_issue_fy"))
+        week52_low = clean_num(c.get("price_52_week_low"))
+        week52_high = clean_num(c.get("price_52_week_high"))
+        avg_traded_value = clean_num(c.get("Value.Traded"), 0)
 
-        # Calculate Cash Conversion Ratio (FCF / Net Income = FCF Margin / Net Margin)
+        # Unclipped Cash Conversion Ratio (FCF / Net Income = FCF Margin / Net Margin)
         fcf_to_net_income = None
-        if fcf_margin is not None and net_margin is not None and net_margin > 0.5:
-            fcf_to_net_income = round(max(-3.0, min(3.0, fcf_margin / net_margin)), 2)
+        if fcf_margin is not None and net_margin is not None and net_margin > 0:
+            fcf_to_net_income = round(fcf_margin / net_margin, 2)
 
+        # Qualitative macro defaults (stored ONLY inside "notes")
         default_usd = "Neutral"
         if psx_sector in ("Technology & Communication", "Textile Composite"):
             default_usd = "Strong Exporter"
@@ -297,50 +413,103 @@ def main():
         else:
             ocf_quality = None
 
-        group_label = meta.get("group", "PSX Listed")
-        if sym in kmi30_set and "KMI-30" not in group_label:
-            group_label = f"{group_label} • KMI-30"
+        # Flags
+        flags = []
+        if eps_growth is not None and (eps_growth > 300 or eps_growth < -100):
+            flags.append("low_base")
+        if div_yield is not None and div_yield > 12:
+            flags.append("check_one_off_dividend")
+        if fcf_to_net_income is not None and abs(fcf_to_net_income) > 3:
+            flags.append("extreme_fcf_ratio")
 
-        stocks.append({
+        # Status & statusReason
+        exclude_reasons = []
+        if roe is not None and roe < 0:
+            exclude_reasons.append(f"Negative ROE ({roe}%)")
+        if pe is None:
+            exclude_reasons.append("PE is null")
+
+        if exclude_reasons:
+            status = "exclude"
+            status_reason = "; ".join(exclude_reasons)
+        else:
+            watch_reasons = []
+            if flags:
+                watch_reasons.append(f"Flags: {', '.join(flags)}")
+            if fcf_to_net_income is not None and fcf_to_net_income < 0.5:
+                watch_reasons.append(f"Weak cash conversion ({fcf_to_net_income})")
+            if roe is not None and roe < 10:
+                watch_reasons.append(f"Low ROE ({roe}%)")
+
+            if watch_reasons:
+                status = "watch"
+                status_reason = "; ".join(watch_reasons)
+            else:
+                status = "investable"
+                status_reason = "Passed ROE, PE, cash conversion, and flag checks"
+
+        stock_entry = {
             "symbol": sym,
             "name": name,
             "sector": psx_sector,
-            "group": group_label,
-            "price": round(float(price), 2),
-            "changePct": clean_num(d[5]) or 0.0,
+            "price": price,
+            "changePct": clean_num(c.get("change")),
             "marketCap": mcap,
             "pe": pe,
             "pb": pb,
             "roe": roe,
             "roa": roa,
             "netMargin": net_margin,
-            "debtToEquity": de,
+            "debtToEquity": None if psx_sector == "Commercial Banks" else de,
             "divYield": div_yield,
             "epsGrowth": eps_growth,
-            "eps_cagr_3y": meta.get("eps_cagr_3y"),
-            "eps_cagr_5y": meta.get("eps_cagr_5y"),
-            "div_streak_years": meta.get("div_streak_years"),
             "fcf_to_net_income": fcf_to_net_income,
-            "ocfQuality": ocf_quality,
-            "circularDebtRisk": circ_risk,
-            "usdHedge": meta.get("usdHedge", default_usd),
-            "rateImpact": meta.get("rateImpact", default_rate),
-            "casaQuality": meta.get("casaQuality"),
-            "nplQuality": meta.get("nplQuality"),
+            "eps": eps,
+            "dividendPerShare": div_per_share,
+            "week52Low": week52_low,
+            "week52High": week52_high,
+            "avgTradedValue": avg_traded_value,
+            "nextExDivDate": None,
             "shariah": True,
-            "moat": meta.get("moat", "")
-        })
+            "kmi30": sym in active_kmi30,
+            "flags": flags,
+            "status": status,
+            "statusReason": status_reason,
+            "priceAsOf": price_as_of,
+            "priceSource": price_source,
+            "fundamentalsAsOf": tv_fetch_time,
+            "notes": {
+                "group": meta.get("group", "PSX Listed"),
+                "moat": meta.get("moat", ""),
+                "circularDebtRisk": circ_risk,
+                "ocfQuality": ocf_quality,
+                "usdHedge": meta.get("usdHedge", default_usd),
+                "rateImpact": meta.get("rateImpact", default_rate),
+                "div_streak_years": meta.get("div_streak_years"),
+            },
+        }
+
+        if psx_sector == "Commercial Banks":
+            stock_entry["npl"] = None
+            stock_entry["casa"] = None
+            stock_entry["car"] = None
+
+        stocks.append(stock_entry)
 
     output = {
-        "lastUpdated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5))).strftime("%Y-%m-%d %I:%M %p PKT"),
+        "lastUpdated": now_pkt_str(),
         "source": "PSX Data Portal (Prices & KMI Shariah Only) + TradingView Pakistan Scanner",
-        "schemaVersion": 2,
-        "stocks": stocks
+        "shariahSource": shariah_source,
+        "shariahAsOf": shariah_as_of,
+        "schemaVersion": 3,
+        "warnings": warnings,
+        "stocks": stocks,
     }
 
     with open("psx_data.json", "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2)
-    print(f"Saved {len(stocks)} Shariah-compliant investable stocks to psx_data.json")
+    print(f"Saved {len(stocks)} Shariah-compliant stocks to psx_data.json ({len(warnings)} warnings).")
+
 
 if __name__ == "__main__":
     main()
