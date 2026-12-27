@@ -1,17 +1,15 @@
-# PSX Long-Term Shariah Scanner (Android)
+# KMI-30 Long-Term Shariah Scanner
 
-Native Kotlin + Jetpack Compose rewrite of **PSX Long-Term Shariah Scanner**.
+Includes both the **GitHub Pages web scanner** (`index.html`) and the **native Android app** (Kotlin + Jetpack Compose).
 
-## Features
+## Key Features (Web & Android)
 
-- **Stock Screener**: Loads the bundled `psx_data.json` dataset (131 Shariah-compliant PSX stocks) and supports importing updated `psx_data.json` files via Android's document picker.
-- **Exact Rule-Based Scoring Engine**: Bank-aware Valuation (P/E & P/B), Profitability/Growth/Cash Conversion (`low_base` & `extreme_fcf_ratio` handling), Safety (ROA/NPL/CASA/CAR for banks; Debt/Equity for non-banks), Dividend Yield (`check_one_off_dividend` cap), Macro & FX Fit, and Circular Debt / Importer penalties.
-- **Filtering, Sorting & Custom Weights**: Search by symbol/company/group, filter by sector/status/KMI-30/USD hedge/low debt/high dividend/no circular debt, pick strategy presets, adjust 5 pillar weight sliders (`0%–50%`), and sort across 11 metrics.
-- **Stock Detail Sheet**: Status rationale, badges, key metrics grid, 5 pillar progress bars, rule-based strengths & risks, data provenance, and direct links to PSX Data Portal and TradingView.
-- **Sector Matrix**: Aggregates Shariah stocks by sector with average score, top pick, average dividend yield, average P/E, rate/USD impacts, and key risks.
-- **5-Year SIP Planner**: Monthly compounding & dividend reinvestment calculator with live KPI readouts and principal-vs-profit breakdown.
+- **KMI-30 Exclusive Universe**: Screens the 30 KMI-30 stocks across 15 sectors.
+- **Quality Compounder Preset (Default)**: Emphasizes ROE, earnings growth, cash conversion, balance-sheet safety, and macro/FX fit (`Prof 40% / Safety 20% / Val 15% / Macro 15% / Div 10%`).
+- **Liquidity Filter & Safe Top Pick**: Min daily traded value filter (default `≥ PKR 1 Cr`), traded value display on every row/card, and `Top Long-Term Pick` restricted to `investable` + liquid stocks.
+- **Cyclical P/E Guardrail**: Caps ultra-low P/E (`< 4.5x`) in cyclical sectors (`Refinery`, `Automobile Assembler`, `Sugar`, `Engineering & Steel`) with a warning badge and explanation.
+- **Bank-Aware Scoring & Macro Flags**: Evaluates Islamic banks separately from industrial Debt/Equity, flags `low_base`, `check_one_off_dividend`, and `extreme_fcf_ratio`, and applies circular-debt/importer penalties.
+- **Android GitHub Auto-Refresh**: Automatically fetches the latest `psx_data.json` from GitHub with offline caching and configurable HTTPS raw URL.
+- **Daily Data Workflow**: `.github/workflows/daily_update.yml` runs `update_psx_data.py` Mon–Fri after PSX market close to update `psx_data.json`.
 
-## Notes
-
-- Daily automated scraping previously lived in `update_psx_data.py` (GitHub Actions); export updated `psx_data.json` files externally and load them with **Upload JSON** in the app header.
-- Rule-based screening tool, not financial advice. Verify data and Shariah status before investing.
+> Rule-based screening tool, not financial advice. Verify data and Shariah status before investing.
