@@ -43,7 +43,7 @@ object StockScorer {
                 pe <= 18.0 -> 50.0
                 else -> 30.0
             }
-            if (isCyclicalLowPe) min(rawPts, 68.0) else rawPts
+            if (isCyclicalLowPe) min(rawPts, 60.0) else rawPts
         }
 
         val pbPts: Double? = s.pb?.takeIf { it > 0.0 }?.let { pb ->
@@ -235,6 +235,19 @@ object StockScorer {
             riskNotes.add("Status Excluded: ${s.statusReason.ifBlank { "Failed screening criteria" }}")
         }
 
+        val isCyclical = s.sector in PsxReferenceData.CYCLICAL_SECTORS
+        if (isCyclicalLowPe) {
+            total = min(total, 58.0)
+            riskNotes.add("Peak-cycle low P/E trap guardrail (max cap 58)")
+        } else if (isCyclical && effectiveGrowth == null) {
+            total = min(total, 62.0)
+            riskNotes.add("Cyclical sector with missing EPS growth (max cap 62)")
+        }
+        if (flags.contains("low_base") && (s.divYield == null || s.divYield <= 0.0)) {
+            total = min(total - 8.0, 60.0)
+            riskNotes.add("Low-base EPS jump with no dividend (max cap 60)")
+        }
+
         val finalScore = clamp(total.roundToInt(), 5, 100)
 
         // 52W Position % (display only)
@@ -300,11 +313,129 @@ object StockScorer {
             detailRisks.add("Standard market volatility & macro/tax policy shifts in Pakistan.")
         }
 
+        // 7. Exact 6-Point Sure Verification Checklist
+        val liqPkr = s.tradedValueToday ?: 0.0
+        val liqCompact = if (s.tradedValueToday != null) StockScorer.fmtCompact(s.tradedValueToday).removePrefix("PKR ") else "N/A"
+        val pe = s.pe
+        val roe = s.roe
+        val de = s.debtToEquity
+        val roa = s.roa
+        val dy = s.divYield
+
+        val passCoreScreen = s.status == "investable"
+        val passProfitPrice = pe != null && pe > 0.0 && pe <= 18.0 && roe != null && roe >= 15.0
+        val passSafeBalance = if (isBank) (roa != null && roa >= 1.2) else (de != null && de <= 0.60)
+        val passLiquidity = liqPkr >= 50_000_000.0
+        val passStableSector = !isCyclical
+        val passCleanData = flags.isEmpty() && !s.notes.circularDebtRisk &&
+            dy != null && dy > 0.0 &&
+            effectiveGrowth != null && effectiveGrowth >= 0.0
+
+        val checks = listOf(
+            SureCheck(
+                title = "Core Screen",
+                passed = passCoreScreen,
+                detail = if (passCoreScreen) "Passes basic screen" else s.statusReason.ifBlank { s.status.replaceFirstChar { it.uppercase() } }
+            ),
+            SureCheck(
+                title = "Profit & Price",
+                passed = passProfitPrice,
+                detail = "P/E ${fmt(pe, 1, "x")} • ROE ${fmt(roe, 1, "%")} (need P/E 0–18, ROE ≥ 15%)"
+            ),
+            SureCheck(
+                title = "Safe Balance Sheet",
+                passed = passSafeBalance,
+                detail = if (isBank) {
+                    "Bank ROA ${fmt(roa, 2, "%")} (need ≥ 1.2%)"
+                } else {
+                    "Debt/Eq ${fmt(de, 2)} (need ≤ 0.60)"
+                }
+            ),
+            SureCheck(
+                title = "High Liquidity",
+                passed = passLiquidity,
+                detail = "$liqCompact/day (ideal ≥ 5 Cr)"
+            ),
+            SureCheck(
+                title = "Stable Business",
+                passed = passStableSector,
+                detail = if (passStableSector) "${s.sector}" else "${s.sector} (cyclical swings)"
+            ),
+            SureCheck(
+                title = "Clean Data & Payout",
+                passed = passCleanData,
+                detail = buildList {
+                    if (flags.isNotEmpty()) add("Flag: ${flags.joinToString()}")
+                    if (s.notes.circularDebtRisk) add("Circular debt")
+                    if (dy == null || dy <= 0.0) add("No dividend")
+                    if (effectiveGrowth == null) add("Missing EPS gr")
+                    else if (effectiveGrowth < 0.0) add("EPS ${fmt(effectiveGrowth, 1, "%")}")
+                }.ifEmpty { listOf("No flags • Div ${fmt(dy, 1, "%")} • EPS ${fmt(effectiveGrowth, 1, "%")}") }.joinToString(" • ")
+            )
+        )
+        val checksPassed = checks.count { it.passed }
+
+        val verdict = when {
+            passCoreScreen && passProfitPrice && (pe ?: 99.0) <= 15.0 && passSafeBalance &&
+                passStableSector && passCleanData && liqPkr >= 10_000_000.0 -> SureVerdict.STRONG
+            s.status == "exclude"
+                || pe == null || pe <= 0.0 || pe > 25.0
+                || roe == null || roe < 10.0
+                || (isCyclical && (pe < 4.0 || effectiveGrowth == null))
+                || (!isBank && de != null && de > 1.2 && (s.notes.circularDebtRisk || flags.isNotEmpty()))
+                || (flags.isNotEmpty() && (s.status == "watch" || (dy ?: 0.0) <= 0.0))
+                || (liqPkr < 10_000_000.0 && ((dy ?: 0.0) <= 0.0 || s.status == "watch")) -> SureVerdict.AVOID
+            else -> SureVerdict.WATCH
+        }
+
+        val verdictReason = when (verdict) {
+            SureVerdict.STRONG -> {
+                val extras = mutableListOf<String>()
+                if (roe != null) extras.add("ROE ${fmt(roe, 0, "%")}")
+                if (dy != null && dy >= 5.0) extras.add("Div ${fmt(dy, 1, "%")}")
+                else if (effectiveGrowth != null && effectiveGrowth >= 10.0) extras.add("EPS +${fmt(effectiveGrowth, 0, "%")}")
+                if (isBank && roa != null) extras.add("ROA ${fmt(roa, 2, "%")}")
+                else if (de != null) extras.add("D/E ${fmt(de, 2)}")
+                if (!passLiquidity) extras.add("Liq $liqCompact")
+                extras.joinToString(" • ").ifBlank { "All core safety checks passed" }
+            }
+            SureVerdict.WATCH -> {
+                val issues = mutableListOf<String>()
+                if (!passCoreScreen) issues.add(s.statusReason.ifBlank { "Watch status" })
+                if (s.notes.circularDebtRisk) issues.add("Circular debt")
+                if (!isBank && de != null && de > 0.6) issues.add("D/E ${fmt(de, 2)}")
+                if (isCyclical) issues.add("Cyclical ${s.sector}")
+                if (dy == null || dy <= 0.0) issues.add("No dividend")
+                if (roe != null && roe < 15.0) issues.add("Low ROE ${fmt(roe, 1, "%")}")
+                if (liqPkr < 10_000_000.0) issues.add("Low liq $liqCompact")
+                issues.take(2).joinToString(" • ").ifBlank { "Needs closer review" }
+            }
+            SureVerdict.AVOID -> {
+                val issues = mutableListOf<String>()
+                if (s.status == "exclude") issues.add("Excluded")
+                if (isCyclical && pe != null && pe < 4.0) issues.add("Peak-cycle P/E ${fmt(pe, 1, "x")}")
+                if (pe != null && pe > 25.0) issues.add("Expensive P/E ${fmt(pe, 0, "x")}")
+                if (pe != null && pe <= 0.0) issues.add("Loss-making")
+                if (roe != null && roe < 10.0) issues.add("Weak ROE ${fmt(roe, 1, "%")}")
+                if (flags.contains("low_base")) issues.add("Low-base EPS jump")
+                if (flags.contains("extreme_fcf_ratio")) issues.add("Cash-flow flag")
+                if (!isBank && de != null && de > 1.2) issues.add("High debt ${fmt(de, 2)}")
+                if (s.notes.circularDebtRisk) issues.add("Circular debt")
+                if (effectiveGrowth == null) issues.add("Missing EPS growth")
+                if (dy == null || dy <= 0.0) issues.add("No dividend")
+                issues.take(2).joinToString(" • ").ifBlank { "Risk exceeds threshold" }
+            }
+        }
+
         return ScoredStock(
             raw = s,
             effectiveGrowth = effectiveGrowth,
             pos52w = pos52w,
             score = finalScore,
+            verdict = verdict,
+            checks = checks,
+            checksPassed = checksPassed,
+            verdictReason = verdictReason,
             riskNotes = riskNotes,
             pillars = PillarScores(valScore, profScore, debtScore, divScore, macroScore),
             strengths = strengths,

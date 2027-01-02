@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KMI-30 Long-Term Shariah Scanner</title>
+  <title>KMI-30 Sure Scanner</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -13,469 +13,414 @@
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #10b981;
+      --accent-bright: #34d399;
       --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-border: rgba(16, 185, 129, 0.42);
       --blue: #38bdf8;
       --warn: #f59e0b;
+      --warn-bright: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(245, 158, 11, 0.42);
       --danger: #ef4444;
+      --danger-bright: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.42);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.45;
       padding: 16px;
     }
-    .container { max-width: 1480px; margin: 0 auto; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .container { max-width: 1180px; margin: 0 auto; }
+
     header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 12px; margin-bottom: 16px;
     }
-    .brand h1 { font-size: 1.45rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-    .brand p { color: var(--muted); font-size: 0.86rem; margin-top: 3px; }
-    .status-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .badge {
-      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600;
-      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
-      display: inline-flex; align-items: center; gap: 4px;
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft);
+      border: 1px solid var(--accent-border); display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
     }
-    .badge.live { background: var(--accent-soft); color: var(--accent); border-color: rgba(16,185,129,0.4); }
-    .badge.demo { background: rgba(245,158,11,0.14); color: var(--warn); border-color: rgba(245,158,11,0.4); }
-    .badge.kmi { background: rgba(16,185,129,0.15); color: #34d399; border-color: rgba(16,185,129,0.3); }
-    .badge.kmi30 { background: rgba(16,185,129,0.25); color: #6ee7b7; border-color: rgba(16,185,129,0.55); }
-    .badge.usd { background: rgba(56,189,248,0.15); color: var(--blue); border-color: rgba(56,189,248,0.3); }
-    .badge.risk { background: rgba(239,68,68,0.15); color: #f87171; border-color: rgba(239,68,68,0.3); }
-    .badge.watch { background: rgba(245,158,11,0.16); color: #fbbf24; border-color: rgba(245,158,11,0.38); }
-
-    .demo-banner {
-      background: rgba(239, 68, 68, 0.18);
-      border: 2px solid rgba(239, 68, 68, 0.65);
-      color: #fecaca;
-      border-radius: 12px;
-      padding: 14px 18px;
-      margin-bottom: 16px;
-      font-size: 1rem;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    .warn-banner {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 10px;
-      padding: 12px 16px;
-      margin-bottom: 16px;
-      font-size: 0.83rem;
-    }
-    .warn-banner strong { color: #fbbf24; }
-    .warn-banner ul { margin-top: 6px; padding-left: 18px; color: #fde68a; }
+    .brand h1 { font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+    .brand p { font-size: 0.78rem; color: var(--accent); margin-top: 2px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
     button, select, input {
-      font-family: inherit; font-size: 0.85rem; color: var(--text);
+      font-family: inherit; font-size: 0.84rem; color: var(--text);
       background: var(--card-2); border: 1px solid var(--border); border-radius: 8px;
       padding: 8px 12px; outline: none;
     }
     button { cursor: pointer; font-weight: 600; transition: 0.15s; }
     button:hover { border-color: var(--accent); }
+    .btn-accent { background: var(--accent-soft); color: var(--accent-bright); border-color: var(--accent-border); }
 
-    .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px; margin-bottom: 16px;
+    .banner {
+      border-radius: 10px; padding: 11px 14px; margin-bottom: 12px; font-size: 0.82rem;
     }
-    .kpi {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    .demo-banner {
+      background: rgba(239, 68, 68, 0.18); border: 2px solid var(--danger-border);
+      color: #fecaca; font-weight: 700; text-align: center;
     }
-    .kpi .label { font-size: 0.78rem; color: var(--muted); }
-    .kpi .val { font-size: 1.42rem; font-weight: 700; margin-top: 4px; }
-    .kpi .sub { font-size: 0.75rem; color: var(--accent); margin-top: 2px; }
+    .warn-banner {
+      background: var(--warn-soft); border: 1px solid var(--warn-border); color: #fde68a;
+    }
+    .warn-banner summary { cursor: pointer; font-weight: 600; color: var(--warn-bright); }
+    .warn-banner ul { margin-top: 6px; padding-left: 18px; }
+
+    .hero-pick {
+      background: linear-gradient(135deg, #0e2a2b 0%, #111827 100%);
+      border: 1px solid var(--accent-border); border-radius: 14px;
+      padding: 16px 18px; margin-bottom: 10px; cursor: pointer; transition: transform 0.12s, border-color 0.12s;
+    }
+    .hero-pick:hover { border-color: var(--accent-bright); transform: translateY(-1px); }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .hero-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; color: var(--accent-bright); }
+    .hero-main { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .hero-sym { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+    .hero-sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .hero-price { text-align: right; }
+    .hero-price strong { font-size: 1.15rem; display: block; }
+    .hero-reason { font-size: 0.82rem; font-weight: 600; color: var(--accent-bright); margin-top: 10px; }
+
+    .stats-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    .stat-pill {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .stat-pill span { font-size: 0.8rem; color: var(--muted); }
+    .stat-pill strong { font-size: 1.05rem; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn { background: var(--card); color: var(--muted); padding: 8px 15px; border-radius: 999px; }
+    .tab-btn.active { background: var(--accent-soft); color: var(--accent-bright); border-color: var(--accent); }
+
+    .search-bar { width: 100%; background: var(--card); border-radius: 10px; padding: 11px 14px; margin-bottom: 10px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .chip {
+      padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    }
+    .chip.active-strong { background: var(--accent-soft); color: var(--accent-bright); border-color: var(--accent); }
+    .chip.active-watch { background: var(--warn-soft); color: var(--warn-bright); border-color: var(--warn-border); }
+    .chip.active-avoid { background: var(--danger-soft); color: var(--danger-bright); border-color: var(--danger-border); }
+    .chip.active-neutral { background: var(--card-2); color: var(--text); border-color: var(--accent); }
 
     .panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 16px; margin-bottom: 16px;
+      padding: 14px; margin-bottom: 14px;
     }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-    .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 9px 16px; }
-    .tab-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
-
     .controls-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px;
-      margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px;
     }
-    .toggles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toggles { display: flex; flex-wrap: wrap; gap: 8px; }
     .toggle-pill {
       display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
       background: var(--card-2); border: 1px solid var(--border); border-radius: 999px;
       font-size: 0.78rem; cursor: pointer; user-select: none;
     }
-    .toggle-pill input { width: auto; accent-color: var(--accent); }
-
+    .toggle-pill input { width: auto; accent-color: var(--accent); padding: 0; }
     .weights-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
       margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
     }
-    .weight-box label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .weight-box label { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
     .weight-box input[type="range"] { width: 100%; padding: 0; accent-color: var(--accent); }
 
-    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    th, td { padding: 10px 9px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th {
-      color: var(--muted); font-weight: 600; font-size: 0.73rem; text-transform: uppercase;
-      cursor: pointer; user-select: none; background: #0f172a; position: sticky; top: 0;
+    .v-badge {
+      display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px;
+      font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; border: 1px solid transparent;
     }
-    th:hover { color: var(--text); }
-    tbody tr { transition: background 0.12s; cursor: pointer; }
-    tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
-
+    .v-strong { background: var(--accent-soft); color: var(--accent-bright); border-color: var(--accent-border); }
+    .v-watch { background: var(--warn-soft); color: var(--warn-bright); border-color: var(--warn-border); }
+    .v-avoid { background: var(--danger-soft); color: var(--danger-bright); border-color: var(--danger-border); }
+    .chk-pill {
+      display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 6px;
+      font-size: 0.7rem; font-weight: 700; border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+    }
+    .chk-pill.perfect { background: var(--accent-soft); color: var(--accent-bright); border-color: var(--accent-border); }
+    .chk-pill.low { background: var(--danger-soft); color: var(--danger-bright); border-color: var(--danger-border); }
     .score-pill {
       display: inline-flex; align-items: center; justify-content: center;
-      min-width: 44px; padding: 4px 8px; border-radius: 8px; font-weight: 700; font-size: 0.84rem;
+      min-width: 40px; padding: 4px 8px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; border: 1px solid transparent;
     }
-    .s-high { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
-    .s-mid { background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); }
-    .s-low { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
-    .s-bad { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+    .s-high { background: rgba(16,185,129,0.2); color: var(--accent-bright); border-color: var(--accent-border); }
+    .s-mid { background: rgba(56,189,248,0.18); color: var(--blue); border-color: rgba(56,189,248,0.35); }
+    .s-low { background: var(--warn-soft); color: var(--warn-bright); border-color: var(--warn-border); }
+    .s-bad { background: var(--danger-soft); color: var(--danger-bright); border-color: var(--danger-border); }
 
-    .up { color: #34d399; }
-    .down { color: #f87171; }
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px;
+    }
+    .stock-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px; cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .stock-card:hover { border-color: var(--accent); background: #141c2f; }
+    .sc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sc-mid { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sc-sym { font-size: 1.05rem; font-weight: 800; }
+    .sc-sub { font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    .sc-price { text-align: right; }
+    .sc-price strong { font-size: 1rem; display: block; }
+    .sc-metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(41, 53, 72, 0.7);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .sc-m-lbl { font-size: 0.67rem; color: var(--muted); }
+    .sc-m-val { font-size: 0.8rem; font-weight: 700; }
+    .sc-reason { font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .up { color: var(--accent-bright); }
+    .down { color: var(--danger-bright); }
+    .warn-t { color: var(--warn-bright); }
     .muted { color: var(--muted); }
-    .sym-main { font-weight: 700; font-size: 0.91rem; color: #fff; display: flex; align-items: center; gap: 5px; }
-    .sym-sub { font-size: 0.73rem; color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+    .hidden { display: none !important; }
 
-    .sector-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .sector-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
     .sector-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-    .sector-card h3 { font-size: 1rem; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .sector-card h3 { font-size: 0.96rem; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
     .sector-meta { font-size: 0.78rem; color: var(--muted); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
 
+    .sip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 14px; }
+    .kpi { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi .label { font-size: 0.76rem; color: var(--muted); }
+    .kpi .val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.84);
       display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      max-width: 820px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px;
+      max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px;
     }
     .modal-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+    .checklist-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin: 12px 0; display: grid; gap: 8px;
+    }
+    .chk-item { display: flex; gap: 8px; align-items: flex-start; font-size: 0.82rem; }
+    .chk-icon { font-weight: 800; width: 18px; flex-shrink: 0; }
     .metrics-strip {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;
-      margin: 12px 0;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin: 12px 0;
     }
     .m-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
-    .m-box .ml { font-size: 0.72rem; color: var(--muted); }
-    .m-box .mv { font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
-
-    .pillar-list { display: grid; gap: 10px; margin: 14px 0; }
-    .pillar-row { background: var(--card-2); padding: 10px 12px; border-radius: 8px; }
-    .pillar-top { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px; }
+    .m-box .ml { font-size: 0.7rem; color: var(--muted); }
+    .m-box .mv { font-size: 0.88rem; font-weight: 700; margin-top: 2px; }
+    .pillar-list { display: grid; gap: 8px; margin: 12px 0; }
+    .pillar-row { background: var(--card-2); padding: 9px 12px; border-radius: 8px; }
+    .pillar-top { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 5px; }
     .bar-bg { height: 7px; background: #0b1120; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
-
-    .verdict-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-    @media (max-width: 680px) { .verdict-grid { grid-template-columns: 1fr; } }
-    .verdict-box { background: var(--card-2); border-radius: 10px; padding: 12px; font-size: 0.82rem; }
-    .verdict-box ul { padding-left: 18px; margin-top: 6px; }
+    .verdict-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    @media (max-width: 640px) { .verdict-grid { grid-template-columns: 1fr; } .cards-grid { grid-template-columns: 1fr; } }
+    .verdict-box { background: var(--card-2); border-radius: 10px; padding: 12px; font-size: 0.8rem; }
+    .verdict-box ul { padding-left: 16px; margin-top: 6px; }
     .verdict-box li { margin-bottom: 4px; }
-
     .ext-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .ext-links a {
-      text-decoration: none; font-size: 0.8rem; padding: 7px 12px; border-radius: 8px;
-      background: var(--card-2); color: var(--blue); border: 1px solid var(--border);
+      text-decoration: none; font-size: 0.8rem; padding: 8px 12px; border-radius: 8px;
+      background: var(--card-2); color: var(--blue); border: 1px solid var(--border); font-weight: 600;
     }
-    .ext-links a:hover { border-color: var(--blue); }
-    .hidden { display: none; }
-    .sip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
     footer {
       margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border);
-      text-align: center; font-size: 0.8rem; color: var(--muted);
+      text-align: center; font-size: 0.78rem; color: var(--muted);
     }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
-    <div class="brand">
-      <h1>📈 KMI-30 Long-Term Scanner</h1>
-      <p>KMI-30 Exclusive • Quality Compounding, Liquidity, Cash Conversion &amp; Cyclical Guardrails</p>
+    <div class="brand-row">
+      <div class="brand-icon">📈</div>
+      <div class="brand">
+        <h1>KMI-30 Sure Scanner</h1>
+        <p id="statusSubtitle">Loading data…</p>
+      </div>
     </div>
-    <div class="status-bar">
-      <span id="dataStatusBadge" class="badge demo">Loading Data...</span>
-      <span id="shariahSourceBadge" class="badge kmi">Shariah: --</span>
-      <span id="lastUpdatedBadge" class="badge">Updated: --</span>
-      <button onclick="loadDataFile(true)">🔄 Reload JSON</button>
+    <div class="header-actions">
+      <button class="btn-accent" onclick="loadDataFile(true)">↻ Sync</button>
       <label style="cursor:pointer;">
-        <span class="badge" style="padding:8px 12px;">📂 Upload psx_data.json</span>
+        <span style="display:inline-block; padding:8px 12px; border-radius:8px; background:var(--card-2); border:1px solid var(--border); font-size:0.84rem; font-weight:600;">Upload JSON</span>
         <input type="file" id="jsonUpload" accept=".json" style="display:none" onchange="handleManualUpload(event)" />
       </label>
     </div>
   </header>
 
-  <div id="demoBanner" class="demo-banner hidden">
+  <div id="demoBanner" class="banner demo-banner hidden">
     DEMO DATA - NOT REAL. Load psx_data.json.
   </div>
 
-  <div id="warningsBanner" class="warn-banner hidden">
-    <strong>⚠️ Data Quality &amp; Safety Warnings:</strong>
+  <details id="warningsBanner" class="banner warn-banner hidden">
+    <summary id="warningsTitle">Data Notice</summary>
     <ul id="warningsList"></ul>
-  </div>
+  </details>
 
-  <div class="kpi-grid">
-    <div class="kpi">
-      <div class="label">KMI-30 Stocks Shown</div>
-      <div class="val" id="kpiTotal">0</div>
-      <div class="sub" id="kpiStatusSub">Passes screen: -- | Watch: --</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Top Long-Term Pick</div>
-      <div class="val" id="kpiTopPick">--</div>
-      <div class="sub" id="kpiTopScore">Investable &amp; liquid only</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Avg Dividend Yield</div>
-      <div class="val" id="kpiAvgDiv">--%</div>
-      <div class="sub">Stocks with reported yield</div>
-    </div>
-    <div class="kpi">
-      <div class="label">Avg Daily Liquidity</div>
-      <div class="val" id="kpiAvgLiq">--</div>
-      <div class="sub" id="kpiLiqSub">≥ 5Cr liquid: -- stocks</div>
-    </div>
+  <div id="heroPickWrap"></div>
+
+  <div class="stats-strip">
+    <div class="stat-pill"><span>Strong</span><strong class="mono up" id="cntStrong">0</strong></div>
+    <div class="stat-pill"><span>Watch</span><strong class="mono warn-t" id="cntWatch">0</strong></div>
+    <div class="stat-pill"><span>Avoid</span><strong class="mono down" id="cntAvoid">0</strong></div>
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('screener', this)">📊 Stock Screener</button>
-    <button class="tab-btn" onclick="switchTab('sectors', this)">🏭 Sector Matrix</button>
-    <button class="tab-btn" onclick="switchTab('sip', this)">🧮 5-Year SIP Planner</button>
+    <button class="tab-btn active" onclick="switchTab('screener', this)">Scanner</button>
+    <button class="tab-btn" onclick="switchTab('sectors', this)">Sectors</button>
+    <button class="tab-btn" onclick="switchTab('sip', this)">SIP Planner</button>
   </div>
 
-  <!-- TAB 1: SCREENER -->
   <div id="tab-screener">
-    <div class="panel">
+    <input type="text" id="searchInput" class="search-bar" placeholder="Search symbol or company..." oninput="renderAll()" />
+    <div class="chip-row" id="verdictChipRow"></div>
+
+    <div id="moreFiltersPanel" class="panel hidden">
       <div class="controls-grid">
-        <input type="text" id="searchInput" placeholder="Search symbol, company, group..." oninput="renderAll()" />
-        <select id="sectorFilter" onchange="renderAll()">
-          <option value="ALL">All Sectors</option>
+        <select id="sectorFilter" onchange="renderAll()"><option value="ALL">All Sectors</option></select>
+        <select id="liquidityFilter" onchange="renderAll()">
+          <option value="0" selected>Any Liquidity</option>
+          <option value="10000000">≥ PKR 1 Cr</option>
+          <option value="50000000">≥ PKR 5 Cr</option>
+          <option value="100000000">≥ PKR 10 Cr</option>
         </select>
         <select id="statusFilter" onchange="renderAll()">
-          <option value="ALL">All Statuses</option>
-          <option value="investable">✅ Passes basic screen Only</option>
-          <option value="inv_watch">✅+👀 Passes screen &amp; Watch</option>
-          <option value="watch">👀 Watch Only</option>
-          <option value="exclude">🚫 Excluded Only</option>
-        </select>
-        <select id="liquidityFilter" onchange="renderAll()">
-          <option value="10000000" selected>💧 Min Liq: ≥ PKR 1 Cr</option>
-          <option value="0">💧 Any Liquidity</option>
-          <option value="50000000">💧 Min Liq: ≥ PKR 5 Cr</option>
-          <option value="100000000">💧 Min Liq: ≥ PKR 10 Cr</option>
+          <option value="ALL">All Core Statuses</option>
+          <option value="investable">Passes Core Screen</option>
+          <option value="watch">Watch Only</option>
+          <option value="exclude">Excluded Only</option>
         </select>
         <select id="strategyPreset" onchange="applyPreset()">
-          <option value="compounder" selected>💎 Quality Compounder</option>
-          <option value="balanced">🎯 Balanced Long-Term</option>
-          <option value="dividend">💰 Dividend Income</option>
-          <option value="growth">🚀 High Growth &amp; ROE</option>
-          <option value="safety">🛡️ Ultra-Safe Low Debt</option>
+          <option value="compounder" selected>Quality Compounder</option>
+          <option value="balanced">Balanced Long-Term</option>
+          <option value="dividend">Dividend Income</option>
+          <option value="growth">High Growth &amp; ROE</option>
+          <option value="safety">Ultra-Safe Low Debt</option>
         </select>
-        <button onclick="toggleWeights()">⚙️ Customize Weights</button>
       </div>
-
       <div class="toggles">
-        <label class="toggle-pill"><input type="checkbox" id="chkInvestable" onchange="renderAll()"> ✅ Investable Only</label>
-        <label class="toggle-pill"><input type="checkbox" id="chkUsd" onchange="renderAll()"> 💵 Dollar Hedge / Exporter</label>
-        <label class="toggle-pill"><input type="checkbox" id="chkLowDebt" onchange="renderAll()"> 🏦 Low Debt (&lt; 0.6) &amp; Banks</label>
-        <label class="toggle-pill"><input type="checkbox" id="chkHighDiv" onchange="renderAll()"> 💸 Dividend &gt; 6%</label>
-        <label class="toggle-pill"><input type="checkbox" id="chkNoCircDebt" onchange="renderAll()"> ⚡ No Circular Debt Risk</label>
+        <label class="toggle-pill"><input type="checkbox" id="chkLowDebt" onchange="renderAll()"> Low Debt &amp; Banks</label>
+        <label class="toggle-pill"><input type="checkbox" id="chkHighDiv" onchange="renderAll()"> Dividend &gt; 6%</label>
+        <label class="toggle-pill"><input type="checkbox" id="chkUsd" onchange="renderAll()"> Dollar Hedge</label>
+        <label class="toggle-pill"><input type="checkbox" id="chkNoCircDebt" onchange="renderAll()"> No Circular Debt</label>
+        <button onclick="toggleWeights()">Customize Weights</button>
+        <button onclick="resetFilters()" style="color:var(--danger-bright);">Reset</button>
       </div>
-
       <div id="weightsPanel" class="weights-grid hidden">
-        <div class="weight-box">
-          <label><span>Valuation (P/E &amp; P/B)</span><span id="wValLbl">15%</span></label>
-          <input type="range" id="wVal" min="0" max="50" value="15" oninput="updateWeights()" />
-        </div>
-        <div class="weight-box">
-          <label><span>Profitability &amp; Cash Conversion</span><span id="wProfLbl">40%</span></label>
-          <input type="range" id="wProf" min="0" max="50" value="40" oninput="updateWeights()" />
-        </div>
-        <div class="weight-box">
-          <label><span>Safety (Debt / Bank Quality)</span><span id="wDebtLbl">20%</span></label>
-          <input type="range" id="wDebt" min="0" max="50" value="20" oninput="updateWeights()" />
-        </div>
-        <div class="weight-box">
-          <label><span>Dividend Yield</span><span id="wDivLbl">10%</span></label>
-          <input type="range" id="wDiv" min="0" max="50" value="10" oninput="updateWeights()" />
-        </div>
-        <div class="weight-box">
-          <label><span>Macro &amp; FX Fit</span><span id="wMacroLbl">15%</span></label>
-          <input type="range" id="wMacro" min="0" max="50" value="15" oninput="updateWeights()" />
-        </div>
+        <div class="weight-box"><label><span>Valuation (P/E &amp; P/B)</span><span id="wValLbl">15%</span></label><input type="range" id="wVal" min="0" max="50" value="15" oninput="updateWeights()" /></div>
+        <div class="weight-box"><label><span>Profitability &amp; Growth</span><span id="wProfLbl">40%</span></label><input type="range" id="wProf" min="0" max="50" value="40" oninput="updateWeights()" /></div>
+        <div class="weight-box"><label><span>Safety (Debt / Bank ROA)</span><span id="wDebtLbl">20%</span></label><input type="range" id="wDebt" min="0" max="50" value="20" oninput="updateWeights()" /></div>
+        <div class="weight-box"><label><span>Dividend Yield</span><span id="wDivLbl">10%</span></label><input type="range" id="wDiv" min="0" max="50" value="10" oninput="updateWeights()" /></div>
+        <div class="weight-box"><label><span>Macro &amp; FX Fit</span><span id="wMacroLbl">15%</span></label><input type="range" id="wMacro" min="0" max="50" value="15" oninput="updateWeights()" /></div>
       </div>
     </div>
 
-    <div class="panel table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th onclick="sortBy('score')">Score ▾</th>
-            <th onclick="sortBy('symbol')">Stock &amp; Group</th>
-            <th onclick="sortBy('sector')">Sector</th>
-            <th onclick="sortBy('price')">Price (PKR)</th>
-            <th onclick="sortBy('tradedValueToday')">Traded Today</th>
-            <th onclick="sortBy('pe')">P/E</th>
-            <th onclick="sortBy('pb')">P/B</th>
-            <th onclick="sortBy('roe')">ROE %</th>
-            <th onclick="sortBy('epsGrowth')">EPS Gr %</th>
-            <th onclick="sortBy('debtToEquity')">Debt/Eq</th>
-            <th onclick="sortBy('divYield')">Div Yield</th>
-            <th>52W Range</th>
-            <th onclick="sortBy('pos52w')">52W Pos %</th>
-            <th>Status, Flags &amp; Tags</th>
-          </tr>
-        </thead>
-        <tbody id="stockTableBody"></tbody>
-      </table>
-    </div>
+    <div id="stockCardsGrid" class="cards-grid"></div>
   </div>
 
-  <!-- TAB 2: SECTORS -->
   <div id="tab-sectors" class="hidden">
     <div class="panel">
-      <h2 style="font-size:1.1rem; margin-bottom:12px;">KMI-30 Sector-Wise Macro &amp; Fundamental Overview</h2>
+      <h2 style="font-size:1.05rem; margin-bottom:10px;">KMI-30 Sector Overview</h2>
       <div id="sectorCardsGrid" class="sector-cards"></div>
     </div>
   </div>
 
-  <!-- TAB 3: SIP PLANNER -->
   <div id="tab-sip" class="hidden">
     <div class="panel">
-      <h2 style="font-size:1.1rem; margin-bottom:8px;">🧮 Long-Term Monthly SIP &amp; Dividend Compounding Calculator</h2>
-      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
-        Har mahine thori thori investment (SIP) se 5–10 saal mein kitni wealth ban sakti hai (Dividends reinvest karne ke sath):
-      </p>
+      <h2 style="font-size:1.05rem; margin-bottom:6px;">Monthly SIP &amp; Dividend Calculator</h2>
+      <p style="font-size:0.82rem; color:var(--muted);">Har mahine thori investment (SIP) se 5–10 saal mein kitni wealth ban sakti hai (Dividends reinvest karne ke sath):</p>
       <div class="sip-grid">
-        <div>
-          <label style="font-size:0.78rem; color:var(--muted);">Monthly Investment (PKR)</label>
-          <input type="number" id="sipMonthly" value="25000" style="width:100%; margin-top:4px;" oninput="calcSIP()" />
-        </div>
-        <div>
-          <label style="font-size:0.78rem; color:var(--muted);">Duration (Years)</label>
-          <input type="number" id="sipYears" value="7" min="1" max="30" style="width:100%; margin-top:4px;" oninput="calcSIP()" />
-        </div>
-        <div>
-          <label style="font-size:0.78rem; color:var(--muted);">Expected Price Growth (% / yr)</label>
-          <input type="number" id="sipGrowth" value="8" style="width:100%; margin-top:4px;" oninput="calcSIP()" />
-        </div>
-        <div>
-          <label style="font-size:0.78rem; color:var(--muted);">Avg Dividend Yield (% / yr)</label>
-          <input type="number" id="sipDiv" value="5" style="width:100%; margin-top:4px;" oninput="calcSIP()" />
-        </div>
+        <div><label style="font-size:0.76rem; color:var(--muted);">Monthly Investment (PKR)</label><input type="number" id="sipMonthly" value="25000" style="width:100%; margin-top:4px;" oninput="calcSIP()" /></div>
+        <div><label style="font-size:0.76rem; color:var(--muted);">Duration (Years)</label><input type="number" id="sipYears" value="7" min="1" max="30" style="width:100%; margin-top:4px;" oninput="calcSIP()" /></div>
+        <div><label style="font-size:0.76rem; color:var(--muted);">Expected Price Growth (% / yr)</label><input type="number" id="sipGrowth" value="8" style="width:100%; margin-top:4px;" oninput="calcSIP()" /></div>
+        <div><label style="font-size:0.76rem; color:var(--muted);">Avg Dividend Yield (% / yr)</label><input type="number" id="sipDiv" value="5" style="width:100%; margin-top:4px;" oninput="calcSIP()" /></div>
       </div>
-      <div class="kpi-grid" style="margin-top:16px; margin-bottom:10px;">
-        <div class="kpi"><div class="label">Total Cash Invested</div><div class="val" id="sipInvested">--</div></div>
-        <div class="kpi"><div class="label">Estimated Portfolio Value</div><div class="val" style="color:var(--accent);" id="sipFuture">--</div></div>
-        <div class="kpi"><div class="label">Estimated Profit + Dividends</div><div class="val" style="color:var(--blue);" id="sipProfit">--</div></div>
-        <div class="kpi"><div class="label">Est. Annual Passive Dividend (Final Yr)</div><div class="val" id="sipAnnualDiv">--</div></div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">Total Cash Invested</div><div class="val mono" id="sipInvested">--</div></div>
+        <div class="kpi"><div class="label">Estimated Portfolio Value</div><div class="val mono up" id="sipFuture">--</div></div>
+        <div class="kpi"><div class="label">Estimated Profit + Dividends</div><div class="val mono" style="color:var(--blue);" id="sipProfit">--</div></div>
+        <div class="kpi"><div class="label">Annual Passive Dividend (Final Yr)</div><div class="val mono" id="sipAnnualDiv">--</div></div>
       </div>
-      <p style="font-size:0.78rem; color:var(--warn);">
-        Dividends are taxed and results are only rough estimates.
-      </p>
+      <p style="font-size:0.76rem; color:var(--warn-bright); margin-top:10px;">Dividends are taxed and results are only rough estimates.</p>
     </div>
   </div>
 
-  <footer>
-    Rule-based KMI-30 screening tool, not financial advice. Verify data and Shariah status before investing.
-  </footer>
+  <footer>Rule-based screening tool, not financial advice. Always verify latest filings on PSX before investing.</footer>
 </div>
 
-<!-- DETAIL MODAL -->
 <div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-head">
       <div>
-        <h2 id="mTitle" style="font-size:1.25rem;">--</h2>
-        <p id="mSubtitle" style="font-size:0.84rem; color:var(--muted);">--</p>
+        <h2 id="mTitle" style="font-size:1.18rem;">--</h2>
+        <p id="mSubtitle" style="font-size:0.8rem; color:var(--muted);">--</p>
       </div>
       <button onclick="closeModal()">✕ Close</button>
     </div>
-    <div id="mStatusBox" style="padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:0.82rem;"></div>
-    <div id="mBadges" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
+    <div id="mVerdictBox" style="padding:12px; border-radius:10px; margin-bottom:10px; font-size:0.84rem;"></div>
+    <div id="mChecklist" class="checklist-box"></div>
     <div id="mMetricsStrip" class="metrics-strip"></div>
     <div id="mPillars" class="pillar-list"></div>
     <div class="verdict-grid">
-      <div class="verdict-box" style="border:1px solid rgba(16,185,129,0.3);">
-        <strong style="color:#34d399;">✅ Key Long-Term Strengths</strong>
+      <div class="verdict-box" style="border:1px solid var(--accent-border);">
+        <strong style="color:var(--accent-bright);">Key Strengths</strong>
         <ul id="mStrengths"></ul>
       </div>
-      <div class="verdict-box" style="border:1px solid rgba(239,68,68,0.3);">
-        <strong style="color:#f87171;">⚠️ Risks, Flags &amp; Watchouts</strong>
+      <div class="verdict-box" style="border:1px solid var(--danger-border);">
+        <strong style="color:var(--danger-bright);">Watchouts &amp; Risks</strong>
         <ul id="mRisks"></ul>
       </div>
     </div>
-    <p id="mProvenance" style="font-size:0.75rem; color:var(--muted); margin-top:12px;"></p>
+    <p id="mProvenance" style="font-size:0.74rem; color:var(--muted); margin-top:12px;"></p>
     <div class="ext-links" id="mLinks"></div>
   </div>
 </div>
 
 <script>
-const CYCLICAL_SECTORS = new Set([
-  "Refinery",
-  "Automobile Assembler",
-  "Sugar",
-  "Engineering & Steel"
-]);
-const TOP_PICK_MIN_LIQUIDITY_PKR = 10000000;
-
+const CYCLICAL_SECTORS = new Set(["Refinery", "Automobile Assembler", "Sugar", "Engineering & Steel"]);
+const VERDICT_RANK = { STRONG: 0, WATCH: 1, AVOID: 2 };
 const BASELINE_STOCKS = [
-  {
-    symbol:"MARI", name:"Mari Energies Limited (Demo Placeholder)", sector:"Oil & Gas Exploration",
-    price:null, changePct:null, marketCap:null, pe:null, pb:null, roe:null, roa:null, netMargin:null,
-    debtToEquity:null, divYield:null, epsGrowth:null, fcf_to_net_income:null,
-    eps:null, dividendPerShare:null, week52Low:null, week52High:null, tradedValueToday:null, nextExDivDate:null,
-    shariah:true, kmi30:true, flags:[], status:"watch", statusReason:"Demo placeholder — load psx_data.json",
-    priceAsOf:null, priceSource:null, fundamentalsAsOf:null,
-    notes:{ group:"Demo", moat:"", circularDebtRisk:false, ocfQuality:null, usdHedge:"Neutral", rateImpact:"Neutral" }
-  },
-  {
-    symbol:"MEBL", name:"Meezan Bank Limited (Demo Placeholder)", sector:"Commercial Banks",
-    price:null, changePct:null, marketCap:null, pe:null, pb:null, roe:null, roa:null, netMargin:null,
-    debtToEquity:null, divYield:null, epsGrowth:null, fcf_to_net_income:null,
-    eps:null, dividendPerShare:null, week52Low:null, week52High:null, tradedValueToday:null, nextExDivDate:null,
-    shariah:true, kmi30:true, flags:[], status:"watch", statusReason:"Demo placeholder — load psx_data.json",
-    priceAsOf:null, priceSource:null, fundamentalsAsOf:null,
-    npl:null, casa:null, car:null,
-    notes:{ group:"Demo", moat:"", circularDebtRisk:false, ocfQuality:null, usdHedge:"Neutral", rateImpact:"Neutral" }
-  }
+  { symbol:"MARI", name:"Mari Energies Limited (Demo Placeholder)", sector:"Oil & Gas Exploration", shariah:true, kmi30:true, flags:[], status:"watch", statusReason:"Demo placeholder — load psx_data.json", notes:{ group:"Demo", moat:"", circularDebtRisk:false, ocfQuality:null, usdHedge:"Neutral", rateImpact:"Neutral" } },
+  { symbol:"MEBL", name:"Meezan Bank Limited (Demo Placeholder)", sector:"Commercial Banks", shariah:true, kmi30:true, flags:[], status:"watch", statusReason:"Demo placeholder — load psx_data.json", notes:{ group:"Demo", moat:"", circularDebtRisk:false, ocfQuality:null, usdHedge:"Neutral", rateImpact:"Neutral" } }
 ];
-
 const SECTOR_MACRO_INFO = {
-  "Commercial Banks": { rate: "High Rate = Benefit", usd: "Neutral", risk: "Tax, ADR & Policy Rate Cuts", desc: "Islamic banking evaluated via P/B, ROE, ROA, and asset quality (not industrial Debt/Equity)." },
-  "Fertilizer": { rate: "Neutral", usd: "Partial Hedge", risk: "Gas Supply & Subsidy Policy", desc: "High pricing power, steady demand, and strong dividend consistency on PSX." },
-  "Holding": { rate: "Neutral", usd: "Partial Hedge", risk: "HoldCo Discount & Subsidiary Dividends", desc: "Diversified holding companies (e.g., ENGROH) with exposure across multiple sectors." },
-  "Technology & Communication": { rate: "Neutral", usd: "Strong USD Beneficiary", risk: "Global IT Slowdown / Wage Inflation", desc: "Best long-term PKR devaluation hedge with scalable USD revenue." },
-  "Oil & Gas Exploration": { rate: "Neutral", usd: "USD-Linked Revenues", risk: "Circular Debt & Gas Receivables", desc: "Cheap multiples and USD-pegged earnings, monitor Cash Conversion closely." },
-  "Oil & Gas Marketing": { rate: "Neutral", usd: "Partial Hedge", risk: "Inventory Losses & Circular Debt", desc: "Margin-controlled sector; debt-free OMCs outperform leveraged peers." },
-  "Refinery": { rate: "Neutral", usd: "USD Crack Spreads", risk: "Refinery Policy & Volatile Margins", desc: "Cyclical margins tied to global diesel/petrol spreads and upgrade policy." },
-  "Transport & Logistics": { rate: "Neutral", usd: "Trade Volume Linked", risk: "Import/Export Slowdown", desc: "Bulk terminal and port logistics businesses tied to Pakistan trade volumes." },
-  "Cement": { rate: "Low Rate = Benefit", usd: "Coal Import Cost", risk: "Energy Costs & Construction Slowdown", desc: "Cyclical compounders that benefit strongly when KIBOR falls." },
-  "Power Generation & Distribution": { rate: "Neutral", usd: "Tariff Indexed", risk: "IPP Contract Renegotiations & Circular Debt", desc: "High dividend yields but heavily tied to government policy and receivables." },
-  "Pharmaceuticals": { rate: "Neutral", usd: "Raw Material Import Cost", risk: "PKR Devaluation & DRAP Pricing", desc: "Defensive healthcare demand; deregulation supports margin recovery." },
-  "Textile Composite": { rate: "Low Rate = Benefit", usd: "Strong Exporter", risk: "Energy Tariffs & Cotton Crop", desc: "Export-driven earnings, sensitive to gas/electricity tariffs and KIBOR." },
-  "Automobile Assembler": { rate: "Low Rate = Benefit", usd: "High Import Dependency", risk: "Auto Financing Rates & PKR Drop", desc: "Boom-bust cycle linked directly to interest rates and FX stability." },
-  "Food": { rate: "Neutral", usd: "Mixed / Dairy & Grain", risk: "Inflation & Raw Milk/Packaging Costs", desc: "Strong consumer staple brands with steady household demand." },
-  "Engineering & Steel": { rate: "Low Rate = Benefit", usd: "Steel Scrap / Coil Imports", risk: "Construction Demand & High Debt", desc: "Highly sensitive to interest rates and infrastructure spending." }
+  "Commercial Banks": { rate: "High Rate = Benefit", usd: "Neutral", risk: "Tax, ADR & Rate Cuts", desc: "Islamic banking evaluated via P/B, ROE, ROA, and asset quality." },
+  "Fertilizer": { rate: "Neutral", usd: "Partial Hedge", risk: "Gas Supply & Subsidies", desc: "Strong pricing power, steady demand, and consistent dividends." },
+  "Holding": { rate: "Neutral", usd: "Partial Hedge", risk: "HoldCo Discount", desc: "Diversified holding companies with multi-sector exposure." },
+  "Technology & Communication": { rate: "Neutral", usd: "Strong USD Hedge", risk: "Global IT Slowdown", desc: "Scalable USD export revenue hedging PKR depreciation." },
+  "Oil & Gas Exploration": { rate: "Neutral", usd: "USD-Linked", risk: "Circular Debt", desc: "Cheap multiples; monitor cash conversion and receivables." },
+  "Oil & Gas Marketing": { rate: "Neutral", usd: "Partial Hedge", risk: "Circular Debt & Inventory", desc: "Margin-controlled sector; low-debt OMCs outperform." },
+  "Refinery": { rate: "Neutral", usd: "USD Crack Spreads", risk: "Volatile Margins", desc: "Highly cyclical spreads and policy risk." },
+  "Transport & Logistics": { rate: "Neutral", usd: "Trade Linked", risk: "Trade Slowdown", desc: "Bulk terminal and port logistics tied to trade volumes." },
+  "Cement": { rate: "Low Rate = Benefit", usd: "Coal Import Cost", risk: "Energy & Construction", desc: "Strong beneficiaries when KIBOR declines." },
+  "Power Generation & Distribution": { rate: "Neutral", usd: "Tariff Indexed", risk: "Circular Debt & Policy", desc: "High yields tied closely to receivables and IPP policy." },
+  "Pharmaceuticals": { rate: "Neutral", usd: "Import Cost", risk: "DRAP & FX", desc: "Defensive healthcare demand with pricing sensitivity." },
+  "Textile Composite": { rate: "Low Rate = Benefit", usd: "Strong Exporter", risk: "Energy Tariffs", desc: "Export-driven earnings sensitive to power/gas tariffs." },
+  "Automobile Assembler": { rate: "Low Rate = Benefit", usd: "Import Heavy", risk: "Financing & FX Cycle", desc: "Boom-bust cycle linked to rates and PKR." },
+  "Food": { rate: "Neutral", usd: "Mixed", risk: "Input Inflation", desc: "Consumer staples with steady household demand." },
+  "Engineering & Steel": { rate: "Low Rate = Benefit", usd: "Scrap Imports", risk: "Debt & Demand", desc: "Cyclical industrial plays sensitive to KIBOR." }
 };
 
 let stocksData = [];
-let sortState = { key: "score", asc: false };
+let activeVerdict = "ALL";
+let moreFiltersOpen = false;
 let weights = { val: 15, prof: 40, debt: 20, div: 10, macro: 15 };
 
-function esc(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
+function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function isNum(v) { return v !== null && v !== undefined && v !== "" && !Number.isNaN(Number(v)); }
 function num(v) { return Number(v); }
-function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
 function fmt(v, dec = 1, suf = "") { return isNum(v) ? Number(v).toFixed(dec) + suf : "--"; }
 function fmtCompact(v) {
   if (!isNum(v)) return "--";
@@ -484,6 +429,11 @@ function fmtCompact(v) {
   if (n >= 1e7) return "PKR " + (n / 1e7).toFixed(2) + "Cr";
   if (n >= 1e6) return "PKR " + (n / 1e6).toFixed(2) + "M";
   return "PKR " + Math.round(n).toLocaleString("en-PK");
+}
+function weightedValidAvg(items) {
+  let sum = 0, wTotal = 0;
+  for (const [val, w] of items) { if (isNum(val) && w > 0) { sum += val * w; wTotal += w; } }
+  return wTotal > 0 ? Math.round(sum / wTotal) : null;
 }
 
 function normalizeStock(raw) {
@@ -505,27 +455,19 @@ function normalizeStock(raw) {
   };
 }
 
-function weightedValidAvg(items) {
-  let sum = 0, wTotal = 0;
-  for (const [val, w] of items) {
-    if (isNum(val) && w > 0) { sum += val * w; wTotal += w; }
-  }
-  return wTotal > 0 ? Math.round(sum / wTotal) : null;
-}
-
 function scoreStock(raw) {
   const s = normalizeStock(raw);
   const isBank = (s.sector || "").toLowerCase().includes("bank");
   const flags = s.flags || [];
-  const isCyclicalLowPe = CYCLICAL_SECTORS.has(s.sector) && isNum(s.pe) && num(s.pe) > 0 && num(s.pe) < 4.5;
+  const isCyclical = CYCLICAL_SECTORS.has(s.sector);
+  const isCyclicalLowPe = isCyclical && isNum(s.pe) && num(s.pe) > 0 && num(s.pe) < 4.5;
 
   let pePts = null;
   if (isNum(s.pe)) {
     const pe = num(s.pe);
-    const rawPts = pe <= 0 ? 15 : pe <= 5 ? 95 : pe <= 8 ? 82 : pe <= 12 ? 68 : pe <= 18 ? 50 : 30;
-    pePts = isCyclicalLowPe ? Math.min(rawPts, 68) : rawPts;
+    const r = pe <= 0 ? 15 : pe <= 5 ? 95 : pe <= 8 ? 82 : pe <= 12 ? 68 : pe <= 18 ? 50 : 30;
+    pePts = isCyclicalLowPe ? Math.min(r, 60) : r;
   }
-
   let pbPts = null;
   if (isNum(s.pb) && num(s.pb) > 0) {
     const pb = num(s.pb);
@@ -533,37 +475,31 @@ function scoreStock(raw) {
       ? (pb <= 0.8 ? 95 : pb <= 1.2 ? 82 : pb <= 1.8 ? 68 : pb <= 2.6 ? 52 : 40)
       : (pb <= 0.8 ? 92 : pb <= 1.5 ? 80 : pb <= 2.5 ? 65 : pb <= 4.0 ? 48 : 32);
   }
-  const valScore = isBank
-    ? weightedValidAvg([[pePts, 0.35], [pbPts, 0.65]])
-    : weightedValidAvg([[pePts, 0.70], [pbPts, 0.30]]);
+  const valScore = isBank ? weightedValidAvg([[pePts, 0.35], [pbPts, 0.65]]) : weightedValidAvg([[pePts, 0.70], [pbPts, 0.30]]);
 
   let roePts = null;
   if (isNum(s.roe)) {
     const roe = num(s.roe);
     roePts = roe >= 30 ? 95 : roe >= 20 ? 82 : roe >= 15 ? 68 : roe >= 10 ? 48 : roe >= 0 ? 25 : 10;
   }
-
   const multiGrowth = isNum(s.eps_cagr_5y) ? num(s.eps_cagr_5y) : isNum(s.eps_cagr_3y) ? num(s.eps_cagr_3y) : null;
   const effectiveGrowth = multiGrowth !== null ? multiGrowth : (isNum(s.epsGrowth) ? num(s.epsGrowth) : null);
 
   let epsPts = null;
   if (effectiveGrowth !== null) {
-    const isOneYearOnly = multiGrowth === null;
     const cashStrong = !isBank && isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) >= 0.8 && num(s.fcf_to_net_income) <= 3;
-    if (flags.includes("low_base")) {
-      epsPts = effectiveGrowth > 0 ? 55 : 20;
-    } else {
-      const g = (isOneYearOnly && !cashStrong && effectiveGrowth > 35) ? 25 : effectiveGrowth;
+    if (flags.includes("low_base")) epsPts = effectiveGrowth > 0 ? 55 : 20;
+    else {
+      const g = (multiGrowth === null && !cashStrong && effectiveGrowth > 35) ? 25 : effectiveGrowth;
       epsPts = g >= 20 ? 92 : g >= 12 ? 78 : g >= 5 ? 62 : g >= 0 ? 45 : 18;
     }
   }
-
   let cashPts = null;
   if (!isBank) {
     if (isNum(s.fcf_to_net_income)) {
       const cr = num(s.fcf_to_net_income);
-      if (flags.includes("extreme_fcf_ratio") || Math.abs(cr) > 3) cashPts = cr > 0 ? 50 : 20;
-      else cashPts = cr >= 1.0 ? 96 : cr >= 0.8 ? 85 : cr >= 0.55 ? 62 : cr >= 0.25 ? 40 : 20;
+      cashPts = (flags.includes("extreme_fcf_ratio") || Math.abs(cr) > 3) ? (cr > 0 ? 50 : 20)
+        : (cr >= 1.0 ? 96 : cr >= 0.8 ? 85 : cr >= 0.55 ? 62 : cr >= 0.25 ? 40 : 20);
     } else if (s.ocfQuality) {
       cashPts = s.ocfQuality === "High" ? 90 : s.ocfQuality.includes("Medium") ? 58 : s.ocfQuality === "Low" ? 30 : 65;
     }
@@ -587,7 +523,6 @@ function scoreStock(raw) {
     const dy = num(s.divYield);
     divScore = flags.includes("check_one_off_dividend") ? 78 : (dy >= 11 ? 96 : dy >= 8 ? 85 : dy >= 5 ? 68 : dy >= 2 ? 48 : dy > 0 ? 30 : 20);
   }
-
   let macroScore = 65;
   if ((s.usdHedge || "").includes("Strong")) macroScore += 18;
   else if ((s.usdHedge || "").includes("Partial") || (s.usdHedge || "").includes("Indexed")) macroScore += 8;
@@ -595,38 +530,26 @@ function scoreStock(raw) {
   macroScore = clamp(macroScore, 20, 100);
 
   let total = weightedValidAvg([
-    [valScore, weights.val],
-    [profScore, weights.prof],
-    [debtScore, weights.debt],
-    [divScore, weights.div],
-    [macroScore, weights.macro]
+    [valScore, weights.val], [profScore, weights.prof], [debtScore, weights.debt], [divScore, weights.div], [macroScore, weights.macro]
   ]) ?? 50;
 
   const riskNotes = [];
   if (s.circularDebtRisk) {
     const weakCash = (!isBank && isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) < 0.65) ||
       (s.ocfQuality && (s.ocfQuality.includes("Medium") || s.ocfQuality.includes("Low")));
-    if (weakCash) {
-      total = Math.min(total - 12, 76);
-      riskNotes.push("Circular Debt + Weak Cash Conversion (-12 pts, max cap 76)");
-    } else {
-      total = Math.min(total - 6, 84);
-      riskNotes.push("Circular Debt Policy Exposure (-6 pts, max cap 84)");
-    }
+    if (weakCash) { total = Math.min(total - 12, 76); riskNotes.push("Circular Debt + Weak Cash Conversion (-12 pts, max 76)"); }
+    else { total = Math.min(total - 6, 84); riskNotes.push("Circular Debt Policy Exposure (-6 pts, max 84)"); }
   }
   if ((s.usdHedge || "").includes("Importer")) {
     const nm = isNum(s.netMargin) ? num(s.netMargin) : null;
-    if (nm !== null && nm >= 12) {
-      total -= 3;
-      riskNotes.push(`Import FX Risk cushioned by ${nm.toFixed(1)}% Net Margin (-3 pts)`);
-    } else {
-      total -= 8;
-      riskNotes.push("Import Cost & PKR Depreciation Margin Risk (-8 pts)");
-    }
+    if (nm !== null && nm >= 12) { total -= 3; riskNotes.push(`Import FX risk cushioned by ${nm.toFixed(1)}% margin (-3 pts)`); }
+    else { total -= 8; riskNotes.push("Import Cost & PKR Depreciation Margin Risk (-8 pts)"); }
   }
-  if (s.status === "exclude") {
-    total = Math.min(total, 45);
-    riskNotes.push(`Status Excluded: ${s.statusReason || "Failed screening criteria"}`);
+  if (s.status === "exclude") { total = Math.min(total, 45); riskNotes.push(`Status Excluded: ${s.statusReason || "Failed screen"}`); }
+  if (isCyclicalLowPe) { total = Math.min(total, 58); riskNotes.push("Peak-cycle low P/E trap guardrail (max cap 58)"); }
+  else if (isCyclical && effectiveGrowth === null) { total = Math.min(total, 62); riskNotes.push("Cyclical sector with missing EPS growth (max cap 62)"); }
+  if (flags.includes("low_base") && (!isNum(s.divYield) || num(s.divYield) <= 0)) {
+    total = Math.min(total - 8, 60); riskNotes.push("Low-base EPS jump with no dividend (max cap 60)");
   }
   total = clamp(Math.round(total), 5, 100);
 
@@ -635,32 +558,118 @@ function scoreStock(raw) {
     pos52w = ((num(s.price) - num(s.week52Low)) / (num(s.week52High) - num(s.week52Low))) * 100;
   }
 
-  return {
-    ...s,
-    isBank,
-    isCyclicalLowPe,
-    effectiveGrowth,
-    pos52w,
-    score: total,
-    riskNotes,
-    pillars: { valScore, profScore, debtScore, divScore, macroScore }
-  };
+  // Exact 6-Point Sure Verification Checklist
+  const pe = isNum(s.pe) ? num(s.pe) : null;
+  const roe = isNum(s.roe) ? num(s.roe) : null;
+  const de = isNum(s.debtToEquity) ? num(s.debtToEquity) : null;
+  const roa = isNum(s.roa) ? num(s.roa) : null;
+  const dy = isNum(s.divYield) ? num(s.divYield) : null;
+  const liqPkr = isNum(s.tradedValueToday) ? num(s.tradedValueToday) : 0;
+  const liqTxt = isNum(s.tradedValueToday) ? fmtCompact(s.tradedValueToday).replace("PKR ", "") : "N/A";
+
+  const passCore = s.status === "investable";
+  const passProfit = pe !== null && pe > 0 && pe <= 18 && roe !== null && roe >= 15;
+  const passSafe = isBank ? (roa !== null && roa >= 1.2) : (de !== null && de <= 0.60);
+  const passLiq = liqPkr >= 50000000;
+  const passStable = !isCyclical;
+  const passClean = flags.length === 0 && !s.circularDebtRisk && dy !== null && dy > 0 && effectiveGrowth !== null && effectiveGrowth >= 0;
+
+  const cleanIssues = [];
+  if (flags.length) cleanIssues.push("Flag: " + flags.join(", "));
+  if (s.circularDebtRisk) cleanIssues.push("Circular debt");
+  if (dy === null || dy <= 0) cleanIssues.push("No dividend");
+  if (effectiveGrowth === null) cleanIssues.push("Missing EPS gr");
+  else if (effectiveGrowth < 0) cleanIssues.push("EPS " + effectiveGrowth.toFixed(1) + "%");
+
+  const checks = [
+    { title: "Core Screen", passed: passCore, detail: passCore ? "Passes basic screen" : (s.statusReason || s.status) },
+    { title: "Profit & Price", passed: passProfit, detail: `P/E ${fmt(pe,1,'x')} • ROE ${fmt(roe,1,'%')} (need P/E 0–18, ROE ≥ 15%)` },
+    { title: "Safe Balance Sheet", passed: passSafe, detail: isBank ? `Bank ROA ${fmt(roa,2,'%')} (need ≥ 1.2%)` : `Debt/Eq ${fmt(de,2)} (need ≤ 0.60)` },
+    { title: "High Liquidity", passed: passLiq, detail: `${liqTxt}/day (ideal ≥ 5 Cr)` },
+    { title: "Stable Business", passed: passStable, detail: passStable ? s.sector : `${s.sector} (cyclical swings)` },
+    { title: "Clean Data & Payout", passed: passClean, detail: cleanIssues.length ? cleanIssues.join(" • ") : `No flags • Div ${fmt(dy,1,'%')} • EPS ${fmt(effectiveGrowth,1,'%')}` }
+  ];
+  const checksPassed = checks.filter(c => c.passed).length;
+
+  let verdict = "WATCH";
+  if (passCore && passProfit && pe <= 15 && passSafe && passStable && passClean && liqPkr >= 10000000) {
+    verdict = "STRONG";
+  } else if (
+    s.status === "exclude" || pe === null || pe <= 0 || pe > 25 || roe === null || roe < 10 ||
+    (isCyclical && (pe < 4.0 || effectiveGrowth === null)) ||
+    (!isBank && de !== null && de > 1.2 && (s.circularDebtRisk || flags.length > 0)) ||
+    (flags.length > 0 && (s.status === "watch" || (dy || 0) <= 0)) ||
+    (liqPkr < 10000000 && ((dy || 0) <= 0 || s.status === "watch"))
+  ) {
+    verdict = "AVOID";
+  }
+
+  let verdictReason = "";
+  if (verdict === "STRONG") {
+    const p = [];
+    if (roe !== null) p.push(`ROE ${roe.toFixed(0)}%`);
+    if (dy !== null && dy >= 5) p.push(`Div ${dy.toFixed(1)}%`);
+    else if (effectiveGrowth !== null && effectiveGrowth >= 10) p.push(`EPS +${effectiveGrowth.toFixed(0)}%`);
+    if (isBank && roa !== null) p.push(`ROA ${roa.toFixed(2)}%`);
+    else if (de !== null) p.push(`D/E ${de.toFixed(2)}`);
+    if (!passLiq) p.push(`Liq ${liqTxt}`);
+    verdictReason = p.join(" • ") || "All core checks passed";
+  } else if (verdict === "WATCH") {
+    const issues = [];
+    if (!passCore) issues.push(s.statusReason || "Watch status");
+    if (s.circularDebtRisk) issues.push("Circular debt");
+    if (!isBank && de !== null && de > 0.6) issues.push(`D/E ${de.toFixed(2)}`);
+    if (isCyclical) issues.push(`Cyclical ${s.sector}`);
+    if (dy === null || dy <= 0) issues.push("No dividend");
+    if (roe !== null && roe < 15) issues.push(`Low ROE ${roe.toFixed(1)}%`);
+    if (liqPkr < 10000000) issues.push(`Low liq ${liqTxt}`);
+    verdictReason = issues.slice(0, 2).join(" • ") || "Needs closer review";
+  } else {
+    const issues = [];
+    if (s.status === "exclude") issues.push("Excluded");
+    if (isCyclical && pe !== null && pe < 4.0) issues.push(`Peak-cycle P/E ${pe.toFixed(1)}x`);
+    if (pe !== null && pe > 25) issues.push(`Expensive P/E ${pe.toFixed(0)}x`);
+    if (pe !== null && pe <= 0) issues.push("Loss-making");
+    if (roe !== null && roe < 10) issues.push(`Weak ROE ${roe.toFixed(1)}%`);
+    if (flags.includes("low_base")) issues.push("Low-base EPS jump");
+    if (flags.includes("extreme_fcf_ratio")) issues.push("Cash-flow flag");
+    if (!isBank && de !== null && de > 1.2) issues.push(`High debt ${de.toFixed(2)}`);
+    if (s.circularDebtRisk) issues.push("Circular debt");
+    if (effectiveGrowth === null) issues.push("Missing EPS growth");
+    if (dy === null || dy <= 0) issues.push("No dividend");
+    verdictReason = issues.slice(0, 2).join(" • ") || "Risk exceeds threshold";
+  }
+
+  return { ...s, isBank, isCyclicalLowPe, effectiveGrowth, pos52w, score: total, verdict, checks, checksPassed, verdictReason, riskNotes, pillars: { valScore, profScore, debtScore, divScore, macroScore } };
 }
 
-function getScoreClass(score) {
-  if (score >= 80) return "s-high";
-  if (score >= 68) return "s-mid";
-  if (score >= 52) return "s-low";
-  return "s-bad";
-}
+function getScoreClass(score) { return score >= 80 ? "s-high" : score >= 68 ? "s-mid" : score >= 52 ? "s-low" : "s-bad"; }
+function vBadgeClass(v) { return v === "STRONG" ? "v-strong" : v === "WATCH" ? "v-watch" : "v-avoid"; }
+function vColorClass(v) { return v === "STRONG" ? "up" : v === "WATCH" ? "warn-t" : "down"; }
 
 function populateSectorDropdown(data) {
   const sel = document.getElementById("sectorFilter");
   const cur = sel.value;
   const sectors = [...new Set(data.filter(s => s.shariah && s.kmi30).map(s => s.sector))].sort();
-  sel.innerHTML = `<option value="ALL">All Sectors (${sectors.length})</option>` +
-    sectors.map(sec => `<option value="${esc(sec)}">${esc(sec)}</option>`).join("");
+  sel.innerHTML = `<option value="ALL">All Sectors (${sectors.length})</option>` + sectors.map(sec => `<option value="${esc(sec)}">${esc(sec)}</option>`).join("");
   if (sectors.includes(cur)) sel.value = cur;
+}
+
+function setVerdict(v) { activeVerdict = v; renderAll(); }
+function toggleMoreFilters() { moreFiltersOpen = !moreFiltersOpen; document.getElementById("moreFiltersPanel").classList.toggle("hidden", !moreFiltersOpen); }
+function toggleWeights() { document.getElementById("weightsPanel").classList.toggle("hidden"); }
+
+function resetFilters() {
+  activeVerdict = "ALL";
+  document.getElementById("searchInput").value = "";
+  document.getElementById("sectorFilter").value = "ALL";
+  document.getElementById("liquidityFilter").value = "0";
+  document.getElementById("statusFilter").value = "ALL";
+  document.getElementById("chkLowDebt").checked = false;
+  document.getElementById("chkHighDiv").checked = false;
+  document.getElementById("chkUsd").checked = false;
+  document.getElementById("chkNoCircDebt").checked = false;
+  renderAll();
 }
 
 function applyPreset() {
@@ -695,145 +704,117 @@ function updateWeights() {
   renderAll();
 }
 
-function toggleWeights() { document.getElementById("weightsPanel").classList.toggle("hidden"); }
-
-function sortBy(key) {
-  if (sortState.key === key) sortState.asc = !sortState.asc;
-  else {
-    sortState.key = key;
-    sortState.asc = (key === "symbol" || key === "sector" || key === "pe" || key === "debtToEquity");
-  }
-  renderAll();
-}
-
 function renderAll() {
-  const scored = stocksData.map(scoreStock);
+  const kmi30All = stocksData.map(scoreStock).filter(s => s.shariah && s.kmi30);
+  const cStrong = kmi30All.filter(x => x.verdict === "STRONG").length;
+  const cWatch = kmi30All.filter(x => x.verdict === "WATCH").length;
+  const cAvoid = kmi30All.filter(x => x.verdict === "AVOID").length;
+  document.getElementById("cntStrong").textContent = cStrong;
+  document.getElementById("cntWatch").textContent = cWatch;
+  document.getElementById("cntAvoid").textContent = cAvoid;
+
+  const top = kmi30All.filter(x => x.verdict === "STRONG")
+    .sort((a, b) => (b.checksPassed - a.checksPassed) || (b.score - a.score) || ((b.tradedValueToday || 0) - (a.tradedValueToday || 0)))[0];
+  document.getElementById("heroPickWrap").innerHTML = top ? `
+    <div class="hero-pick" data-sym="${esc(top.symbol)}" onclick="openModal(this.dataset.sym)">
+      <div class="hero-top">
+        <span class="hero-label mono">#1 TOP VERIFIED PICK</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="chk-pill perfect mono">${top.checksPassed}/6 ✓</span>
+          <span class="score-pill mono ${getScoreClass(top.score)}">${top.score}</span>
+        </div>
+      </div>
+      <div class="hero-main">
+        <div>
+          <div class="hero-sym mono">${esc(top.symbol)}</div>
+          <div class="hero-sub">${esc(top.name)} • ${esc(top.sector)}</div>
+        </div>
+        <div class="hero-price mono">
+          <strong>PKR ${fmt(top.price, 2)}</strong>
+          <span class="${num(top.changePct) >= 0 ? 'up' : 'down'}" style="font-size:0.78rem;">${isNum(top.changePct) ? (num(top.changePct) >= 0 ? '+' : '') + num(top.changePct).toFixed(2) + '%' : '--'}</span>
+        </div>
+      </div>
+      <div class="hero-reason">${esc(top.verdictReason)}</div>
+    </div>` : "";
+
+  document.getElementById("verdictChipRow").innerHTML = `
+    <button class="chip ${activeVerdict === 'ALL' ? 'active-strong' : ''}" onclick="setVerdict('ALL')">All (${kmi30All.length})</button>
+    <button class="chip ${activeVerdict === 'STRONG' ? 'active-strong' : ''}" onclick="setVerdict('STRONG')">Strong (${cStrong})</button>
+    <button class="chip ${activeVerdict === 'WATCH' ? 'active-watch' : ''}" onclick="setVerdict('WATCH')">Watch (${cWatch})</button>
+    <button class="chip ${activeVerdict === 'AVOID' ? 'active-avoid' : ''}" onclick="setVerdict('AVOID')">Avoid (${cAvoid})</button>
+    <button class="chip ${moreFiltersOpen ? 'active-neutral' : ''}" onclick="toggleMoreFilters()">⚙ Filters</button>
+  `;
+
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
   const sec = document.getElementById("sectorFilter").value;
-  const stFilter = document.getElementById("statusFilter").value;
   const minLiq = +document.getElementById("liquidityFilter").value || 0;
-  const invOnly = document.getElementById("chkInvestable").checked;
-  const usdOnly = document.getElementById("chkUsd").checked;
+  const stFilter = document.getElementById("statusFilter").value;
   const lowDebtOnly = document.getElementById("chkLowDebt").checked;
   const highDivOnly = document.getElementById("chkHighDiv").checked;
+  const usdOnly = document.getElementById("chkUsd").checked;
   const noCircOnly = document.getElementById("chkNoCircDebt").checked;
 
-  const filtered = scored.filter(s => {
-    if (!s.shariah || !s.kmi30) return false;
-    if (q && !(`${s.symbol} ${s.name} ${s.group}`.toLowerCase().includes(q))) return false;
+  const filtered = kmi30All.filter(s => {
+    if (activeVerdict !== "ALL" && s.verdict !== activeVerdict) return false;
+    if (q && !(`${s.symbol} ${s.name} ${s.sector} ${s.group}`.toLowerCase().includes(q))) return false;
     if (sec !== "ALL" && s.sector !== sec) return false;
-    if (invOnly && s.status !== "investable") return false;
-    if (stFilter === "investable" && s.status !== "investable") return false;
-    if (stFilter === "inv_watch" && s.status === "exclude") return false;
-    if (stFilter === "watch" && s.status !== "watch") return false;
-    if (stFilter === "exclude" && s.status !== "exclude") return false;
     if (minLiq > 0 && (!isNum(s.tradedValueToday) || num(s.tradedValueToday) < minLiq)) return false;
-    if (usdOnly && !((s.usdHedge || "").includes("Strong") || (s.usdHedge || "").includes("USD"))) return false;
+    if (stFilter !== "ALL" && s.status !== stFilter) return false;
     if (lowDebtOnly && !s.isBank && (!isNum(s.debtToEquity) || num(s.debtToEquity) >= 0.6)) return false;
     if (highDivOnly && (!isNum(s.divYield) || num(s.divYield) <= 6)) return false;
+    if (usdOnly && !((s.usdHedge || "").includes("Strong") || (s.usdHedge || "").includes("USD"))) return false;
     if (noCircOnly && s.circularDebtRisk) return false;
     return true;
-  });
+  }).sort((a, b) => (VERDICT_RANK[a.verdict] - VERDICT_RANK[b.verdict]) || (b.checksPassed - a.checksPassed) || (b.score - a.score) || ((b.tradedValueToday || 0) - (a.tradedValueToday || 0)));
 
-  filtered.sort((a, b) => {
-    const va = a[sortState.key];
-    const vb = b[sortState.key];
-    if (va === null || va === undefined) return 1;
-    if (vb === null || vb === undefined) return -1;
-    if (typeof va === "string") return sortState.asc ? va.localeCompare(vb) : vb.localeCompare(va);
-    return sortState.asc ? va - vb : vb - va;
-  });
+  const grid = document.getElementById("stockCardsGrid");
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="panel" style="grid-column:1/-1; text-align:center; padding:28px;"><strong>No matching KMI-30 stocks</strong><p class="muted" style="font-size:0.82rem; margin-top:4px;">Try another tab or reset filters.</p></div>`;
+  } else {
+    grid.innerHTML = filtered.map(s => {
+      const chgHtml = isNum(s.changePct) ? `<span class="${num(s.changePct) >= 0 ? 'up' : 'down'}" style="font-size:0.74rem;">${num(s.changePct) >= 0 ? '+' : ''}${num(s.changePct).toFixed(2)}%</span>` : `<span class="muted" style="font-size:0.74rem;">--</span>`;
+      const peTxt = !isNum(s.pe) ? "--" : (num(s.pe) <= 0 ? "Loss" : num(s.pe).toFixed(1) + "x");
+      const safeLbl = s.isBank ? "ROA" : "D/E";
+      const safeVal = s.isBank ? fmt(s.roa, 2, "%") : fmt(s.debtToEquity, 2);
+      const chkCls = s.checksPassed === 6 ? "perfect" : (s.checksPassed <= 3 ? "low" : "");
+      return `
+        <div class="stock-card" data-sym="${esc(s.symbol)}" onclick="openModal(this.dataset.sym)">
+          <div class="sc-top">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="v-badge mono ${vBadgeClass(s.verdict)}">${s.verdict}</span>
+              <span class="chk-pill mono ${chkCls}">${s.checksPassed}/6 ✓</span>
+            </div>
+            <span class="score-pill mono ${getScoreClass(s.score)}">${s.score}</span>
+          </div>
+          <div class="sc-mid">
+            <div style="min-width:0;">
+              <div class="sc-sym mono">${esc(s.symbol)}</div>
+              <div class="sc-sub">${esc(s.name)} • ${esc(s.sector)}</div>
+            </div>
+            <div class="sc-price mono">
+              <strong>${fmt(s.price, 2)}</strong>
+              ${chgHtml}
+            </div>
+          </div>
+          <div class="sc-metrics mono">
+            <div><div class="sc-m-lbl">P/E</div><div class="sc-m-val">${peTxt}</div></div>
+            <div><div class="sc-m-lbl">ROE</div><div class="sc-m-val">${fmt(s.roe, 1, "%")}</div></div>
+            <div><div class="sc-m-lbl">Div %</div><div class="sc-m-val ${isNum(s.divYield) && num(s.divYield) >= 5 ? 'up' : ''}">${fmt(s.divYield, 1, "%")}</div></div>
+            <div><div class="sc-m-lbl">${safeLbl}</div><div class="sc-m-val">${safeVal}</div></div>
+          </div>
+          <div class="sc-reason ${vColorClass(s.verdict)}">${esc(s.verdictReason)}</div>
+        </div>
+      `;
+    }).join("");
+  }
 
-  const invCount = filtered.filter(x => x.status === "investable").length;
-  const watchCount = filtered.filter(x => x.status === "watch").length;
-  document.getElementById("kpiTotal").textContent = filtered.length;
-  document.getElementById("kpiStatusSub").textContent = `Passes screen: ${invCount} | Watch: ${watchCount}`;
-
-  const top = filtered
-    .filter(x => x.status === "investable" && isNum(x.tradedValueToday) && num(x.tradedValueToday) >= TOP_PICK_MIN_LIQUIDITY_PKR)
-    .sort((a, b) => b.score - a.score)[0];
-  document.getElementById("kpiTopPick").textContent = top ? top.symbol : "--";
-  document.getElementById("kpiTopScore").textContent = top
-    ? `Score: ${top.score}/100 • Investable & liquid`
-    : "No investable liquid pick";
-
-  const withDiv = filtered.filter(x => isNum(x.divYield));
-  const avgDiv = withDiv.length ? (withDiv.reduce((acc, x) => acc + num(x.divYield), 0) / withDiv.length).toFixed(1) : "--";
-  document.getElementById("kpiAvgDiv").textContent = avgDiv === "--" ? "--%" : avgDiv + "%";
-
-  const withLiq = filtered.filter(x => isNum(x.tradedValueToday));
-  const avgLiq = withLiq.length ? (withLiq.reduce((acc, x) => acc + num(x.tradedValueToday), 0) / withLiq.length) : null;
-  document.getElementById("kpiAvgLiq").textContent = avgLiq !== null ? fmtCompact(avgLiq) : "--";
-  document.getElementById("kpiLiqSub").textContent = `≥ 5Cr liquid: ${filtered.filter(x => isNum(x.tradedValueToday) && num(x.tradedValueToday) >= 50000000).length} stocks`;
-
-  const tbody = document.getElementById("stockTableBody");
-  tbody.innerHTML = filtered.map(s => {
-    const chgHtml = isNum(s.changePct)
-      ? `<span class="${num(s.changePct) >= 0 ? 'up' : 'down'}" style="font-size:0.74rem;">(${num(s.changePct) >= 0 ? '+' : ''}${num(s.changePct).toFixed(2)}%)</span>`
-      : `<span class="muted" style="font-size:0.74rem;">(--)</span>`;
-    const peText = !isNum(s.pe) ? '<span class="muted">--</span>' : (num(s.pe) <= 0 ? '<span class="down">Loss</span>' : num(s.pe).toFixed(1) + 'x');
-    const grClass = !isNum(s.epsGrowth) ? 'muted' : (num(s.epsGrowth) >= 0 ? 'up' : 'down');
-    const debtCell = s.isBank ? '<span class="muted">N/A (Bank)</span>' : fmt(s.debtToEquity, 2);
-    const range52 = (isNum(s.week52Low) && isNum(s.week52High))
-      ? `<span style="font-size:0.77rem;">${num(s.week52Low).toFixed(0)} – ${num(s.week52High).toFixed(0)}</span>`
-      : '<span class="muted">--</span>';
-    const liqBadge = isNum(s.tradedValueToday)
-      ? `<span class="badge ${num(s.tradedValueToday) >= 50000000 ? 'live' : num(s.tradedValueToday) >= 10000000 ? '' : 'risk'}">${fmtCompact(s.tradedValueToday).replace('PKR ', '')}</span>`
-      : '<span class="muted">--</span>';
-    const statusBadge = s.status === "investable"
-      ? '<span class="badge live">Passes basic screen</span>'
-      : s.status === "watch"
-      ? '<span class="badge watch">Watch</span>'
-      : '<span class="badge risk">Exclude</span>';
-    const flagBadges = (s.flags || []).map(f => `<span class="badge risk">${esc(f)}</span>`).join(" ");
-
-    return `
-      <tr data-sym="${esc(s.symbol)}" onclick="openModal(this.dataset.sym)">
-        <td><span class="score-pill ${getScoreClass(s.score)}">${s.score}</span></td>
-        <td>
-          <div class="sym-main">${esc(s.symbol)} <span class="badge kmi30">KMI-30</span></div>
-          <div class="sym-sub">${esc(s.name)} • ${esc(s.group)}</div>
-        </td>
-        <td>${esc(s.sector)}</td>
-        <td><strong>${fmt(s.price, 2)}</strong> ${chgHtml}</td>
-        <td>${liqBadge}</td>
-        <td>${peText}</td>
-        <td>${fmt(s.pb, 2, 'x')}</td>
-        <td>${fmt(s.roe, 1, '%')}</td>
-        <td class="${grClass}">${fmt(s.epsGrowth, 1, '%')}</td>
-        <td>${debtCell}</td>
-        <td style="color:var(--accent); font-weight:600;">${fmt(s.divYield, 1, '%')}</td>
-        <td>${range52}</td>
-        <td>${fmt(s.pos52w, 1, '%')}</td>
-        <td>
-          ${statusBadge}
-          ${s.isCyclicalLowPe ? '<span class="badge watch">Cyclical P/E</span>' : ''}
-          ${flagBadges}
-          ${(s.usdHedge || '').includes('Strong') ? '<span class="badge usd">USD Hedge</span>' : ''}
-          ${(s.usdHedge || '').includes('Importer') ? '<span class="badge risk">Import Cost</span>' : ''}
-          ${s.circularDebtRisk ? '<span class="badge risk">Circular Debt ⚠️</span>' : ''}
-          ${!s.isBank && isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) >= 0.8 && num(s.fcf_to_net_income) <= 3 ? '<span class="badge live">Cash ' + num(s.fcf_to_net_income).toFixed(2) + 'x</span>' : ''}
-        </td>
-      </tr>
-    `;
-  }).join("");
-
-  renderSectors(scored.filter(x => x.shariah && x.kmi30));
+  renderSectors(kmi30All);
 }
 
 function renderSectors(scored) {
   const bySec = {};
-  scored.forEach(s => {
-    if (!bySec[s.sector]) bySec[s.sector] = [];
-    bySec[s.sector].push(s);
-  });
-
-  const sortedEntries = Object.entries(bySec).sort((a, b) => {
-    const avgA = a[1].reduce((s, x) => s + x.score, 0) / a[1].length;
-    const avgB = b[1].reduce((s, x) => s + x.score, 0) / b[1].length;
-    return avgB - avgA;
-  });
-
+  scored.forEach(s => { if (!bySec[s.sector]) bySec[s.sector] = []; bySec[s.sector].push(s); });
+  const sortedEntries = Object.entries(bySec).sort((a, b) => (b[1].reduce((s, x) => s + x.score, 0) / b[1].length) - (a[1].reduce((s, x) => s + x.score, 0) / a[1].length));
   document.getElementById("sectorCardsGrid").innerHTML = sortedEntries.map(([sec, list]) => {
     const avgScore = Math.round(list.reduce((a, x) => a + x.score, 0) / list.length);
     const validDiv = list.filter(x => isNum(x.divYield));
@@ -841,21 +822,18 @@ function renderSectors(scored) {
     const validPE = list.filter(x => isNum(x.pe) && num(x.pe) > 0);
     const avgPE = validPE.length ? (validPE.reduce((a, x) => a + num(x.pe), 0) / validPE.length).toFixed(1) + "x" : "--";
     const topPick = [...list].sort((a, b) => b.score - a.score)[0];
-    const info = SECTOR_MACRO_INFO[sec] || { rate: "Mixed", usd: "Mixed", risk: "Sector Cycle", desc: "Evaluate individual company fundamentals." };
+    const info = SECTOR_MACRO_INFO[sec] || { rate: "Mixed", usd: "Mixed", risk: "Sector Cycle", desc: "Evaluate company fundamentals." };
     return `
       <div class="sector-card">
-        <h3><span>${esc(sec)} (${list.length})</span><span class="score-pill ${getScoreClass(avgScore)}">${avgScore}</span></h3>
+        <h3><span>${esc(sec)} (${list.length})</span><span class="score-pill mono ${getScoreClass(avgScore)}">${avgScore}</span></h3>
         <p style="font-size:0.78rem; color:var(--muted);">${esc(info.desc)}</p>
         <div class="sector-meta">
           <div>Top Pick: <strong style="color:#fff;">${esc(topPick.symbol)} (${topPick.score})</strong></div>
-          <div>Avg Div Yield: <strong style="color:var(--accent);">${avgDiv}</strong></div>
+          <div>Avg Div: <strong class="up">${avgDiv}</strong></div>
           <div>Avg P/E: <strong>${avgPE}</strong></div>
-          <div>Interest Rate: <strong>${esc(info.rate)}</strong></div>
-          <div>USD Impact: <strong>${esc(info.usd)}</strong></div>
-          <div>Key Risk: <strong style="color:#fbbf24;">${esc(info.risk)}</strong></div>
+          <div>Key Risk: <strong class="warn-t">${esc(info.risk)}</strong></div>
         </div>
-      </div>
-    `;
+      </div>`;
   }).join("");
 }
 
@@ -864,159 +842,110 @@ function openModal(symbol) {
   if (!raw) return;
   const s = scoreStock(raw);
 
-  document.getElementById("mTitle").textContent = `${s.symbol} — ${s.name} (Score: ${s.score}/100)`;
-  document.getElementById("mSubtitle").textContent = `Sector: ${s.sector} | Group: ${s.group} | Market Cap: ${fmtCompact(s.marketCap)}`;
+  document.getElementById("mTitle").textContent = `${s.symbol} — ${s.name} (${s.score}/100)`;
+  document.getElementById("mSubtitle").textContent = `${s.sector} • Market Cap: ${fmtCompact(s.marketCap)}`;
 
-  const stBox = document.getElementById("mStatusBox");
-  if (s.status === "investable") {
-    stBox.style.background = "rgba(16,185,129,0.14)";
-    stBox.style.border = "1px solid rgba(16,185,129,0.35)";
-    stBox.innerHTML = `<strong style="color:#34d399;">✅ Status: PASSES BASIC SCREEN</strong> — ${esc(s.statusReason)}`;
-  } else if (s.status === "watch") {
-    stBox.style.background = "rgba(245,158,11,0.14)";
-    stBox.style.border = "1px solid rgba(245,158,11,0.35)";
-    stBox.innerHTML = `<strong style="color:#fbbf24;">👀 Status: WATCH</strong> — ${esc(s.statusReason)}`;
+  const vb = document.getElementById("mVerdictBox");
+  if (s.verdict === "STRONG") {
+    vb.style.background = "var(--accent-soft)"; vb.style.border = "1px solid var(--accent-border)";
+    vb.innerHTML = `<strong class="up">STRONG PICK — ${s.checksPassed}/6 Checks Passed</strong><div style="margin-top:2px;">${esc(s.verdictReason)}</div>`;
+  } else if (s.verdict === "WATCH") {
+    vb.style.background = "var(--warn-soft)"; vb.style.border = "1px solid var(--warn-border)";
+    vb.innerHTML = `<strong class="warn-t">WATCH — ${s.checksPassed}/6 Checks Passed</strong><div style="margin-top:2px;">${esc(s.verdictReason)}</div>`;
   } else {
-    stBox.style.background = "rgba(239,68,68,0.14)";
-    stBox.style.border = "1px solid rgba(239,68,68,0.35)";
-    stBox.innerHTML = `<strong style="color:#f87171;">🚫 Status: EXCLUDE</strong> — ${esc(s.statusReason)}`;
+    vb.style.background = "var(--danger-soft)"; vb.style.border = "1px solid var(--danger-border)";
+    vb.innerHTML = `<strong class="down">AVOID — ${s.checksPassed}/6 Checks Passed</strong><div style="margin-top:2px;">${esc(s.verdictReason)}</div>`;
   }
 
-  document.getElementById("mBadges").innerHTML = `
-    <span class="badge kmi30">☪️ KMI-30 Blue Chip</span>
-    <span class="badge usd">FX: ${esc(s.usdHedge)}</span>
-    <span class="badge">Rates: ${esc(s.rateImpact)}</span>
-    ${s.isCyclicalLowPe ? '<span class="badge watch">Cyclical P/E</span>' : ''}
-    ${(s.flags || []).map(f => `<span class="badge risk">🚩 ${esc(f)}</span>`).join("")}
-  `;
+  document.getElementById("mChecklist").innerHTML = `<strong style="font-size:0.84rem;">6-Point Exact Verification</strong>` + s.checks.map(c => `
+    <div class="chk-item">
+      <span class="chk-icon ${c.passed ? 'up' : 'down'}">${c.passed ? '✓' : '✕'}</span>
+      <div>
+        <strong style="color:${c.passed ? 'var(--text)' : 'var(--danger-bright)'};">${esc(c.title)}</strong>
+        <div class="muted" style="font-size:0.74rem;">${esc(c.detail)}</div>
+      </div>
+    </div>`).join("");
 
   const metrics = [
     ["Price", "PKR " + fmt(s.price, 2)],
-    ["52W Low / High", (isNum(s.week52Low) && isNum(s.week52High)) ? `${num(s.week52Low).toFixed(1)} – ${num(s.week52High).toFixed(1)}` : "--"],
-    ["52W Position %", fmt(s.pos52w, 1, "%")],
+    ["52W Range", (isNum(s.week52Low) && isNum(s.week52High)) ? `${num(s.week52Low).toFixed(0)} – ${num(s.week52High).toFixed(0)}` : "--"],
     ["EPS (TTM)", isNum(s.eps) ? "PKR " + num(s.eps).toFixed(2) : "--"],
     ["DPS (FY)", isNum(s.dividendPerShare) ? "PKR " + num(s.dividendPerShare).toFixed(2) : "--"],
-    ["FCF / Net Profit", s.isBank ? "--" : (isNum(s.fcf_to_net_income) ? num(s.fcf_to_net_income).toFixed(2) + "x" : "--")],
-    ["Net Margin", fmt(s.netMargin, 1, "%")],
     ["Traded Today", fmtCompact(s.tradedValueToday)],
-    ["Next Ex-Div", esc(s.nextExDivDate || "--")]
+    ["Net Margin", fmt(s.netMargin, 1, "%")]
   ];
-  if (s.isBank) {
-    metrics.push(["ROA", fmt(s.roa, 2, "%")]);
-    metrics.push(["NPL / CASA / CAR", `${fmt(s.npl, 1, '%')} / ${fmt(s.casa, 1, '%')} / ${fmt(s.car, 1, '%')}`]);
-  }
-  document.getElementById("mMetricsStrip").innerHTML = metrics.map(([lbl, val]) => `
-    <div class="m-box"><div class="ml">${esc(lbl)}</div><div class="mv">${esc(val)}</div></div>
-  `).join("");
+  document.getElementById("mMetricsStrip").innerHTML = metrics.map(([l, v]) => `<div class="m-box"><div class="ml">${l}</div><div class="mv mono">${v}</div></div>`).join("");
 
-  const p = s.pillars;
-  const pillarRows = [
-    ["Valuation (P/E & P/B)", p.valScore],
-    ["Profitability, Growth & Cash Conversion", p.profScore],
-    [s.isBank ? "Bank Strength (ROA / NPL / CASA / CAR)" : "Balance Sheet Safety (Low Debt)", p.debtScore],
-    ["Dividend Yield", p.divScore],
-    ["Macro & FX Fit", p.macroScore]
+  const pillars = [
+    ["Valuation (P/E & P/B)", s.pillars.valScore],
+    ["Profitability, Growth & Cash", s.pillars.profScore],
+    [s.isBank ? "Bank Strength (ROA/NPL/CASA/CAR)" : "Balance Sheet Safety (Low Debt)", s.pillars.debtScore],
+    ["Dividend Yield", s.pillars.divScore],
+    ["Macro & FX Fit", s.pillars.macroScore]
   ];
-  document.getElementById("mPillars").innerHTML = pillarRows.map(([name, val]) => `
+  document.getElementById("mPillars").innerHTML = pillars.map(([n, val]) => `
     <div class="pillar-row">
-      <div class="pillar-top"><span>${esc(name)}</span><strong>${val !== null ? val + ' / 100' : 'Excluded (No Data)'}</strong></div>
-      <div class="bar-bg"><div class="bar-fill" style="width:${val !== null ? val : 0}%"></div></div>
-    </div>
-  `).join("");
+      <div class="pillar-top"><span>${n}</span><strong class="mono">${val !== null ? val + " / 100" : "No Data"}</strong></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${val !== null ? val : 0}%;"></div></div>
+    </div>`).join("");
 
   const strengths = [];
+  if (isNum(s.pe) && num(s.pe) > 0 && num(s.pe) <= 7) strengths.push(`Low P/E of ${num(s.pe).toFixed(1)}x.`);
+  if (isNum(s.roe) && num(s.roe) >= 20) strengths.push(`Strong ROE of ${num(s.roe).toFixed(1)}%.`);
+  if (isNum(s.divYield) && num(s.divYield) >= 7) strengths.push(`Strong Dividend Yield of ${num(s.divYield).toFixed(1)}%.`);
+  if (!s.isBank && isNum(s.debtToEquity) && num(s.debtToEquity) <= 0.25) strengths.push(`Low Leverage (D/E ${num(s.debtToEquity).toFixed(2)}).`);
+  if ((s.usdHedge || "").includes("Strong")) strengths.push("USD-linked revenue hedge.");
+  if (s.moat) strengths.push(s.moat + ".");
+  if (!strengths.length) strengths.push("Verify latest quarterly report on PSX.");
+
   const risks = [...s.riskNotes];
-  if (s.isCyclicalLowPe) risks.push(`Cyclical Low P/E Guardrail: Ultra-low P/E (${num(s.pe).toFixed(1)}x) in ${s.sector} capped to avoid peak-cycle trap.`);
-  if (isNum(s.pe) && num(s.pe) > 0 && num(s.pe) <= 7) strengths.push(`Attractive Valuation: Low P/E of ${num(s.pe).toFixed(1)}x.`);
-  if (isNum(s.roe) && num(s.roe) >= 20) strengths.push(`High Capital Efficiency: Strong ROE of ${num(s.roe).toFixed(1)}%.`);
-  if (isNum(s.divYield) && num(s.divYield) >= 7 && !(s.flags || []).includes("check_one_off_dividend")) strengths.push(`Strong Passive Income: Dividend Yield of ${num(s.divYield).toFixed(1)}%.`);
-  if (!s.isBank && isNum(s.fcf_to_net_income) && num(s.fcf_to_net_income) >= 0.85 && num(s.fcf_to_net_income) <= 3) strengths.push(`Real Cash Earnings: FCF/Net Profit conversion of ${num(s.fcf_to_net_income).toFixed(2)}x.`);
-  if (!s.isBank && isNum(s.debtToEquity) && num(s.debtToEquity) <= 0.25) strengths.push(`Low Leverage: Debt/Equity of ${num(s.debtToEquity).toFixed(2)}.`);
-  if ((s.usdHedge || "").includes("Strong")) strengths.push("PKR Depreciation Hedge: Revenue linked to USD.");
-  if (s.moat) strengths.push(`Competitive Moat: ${s.moat}.`);
+  if (!s.isBank && isNum(s.debtToEquity) && num(s.debtToEquity) > 0.7) risks.push(`Elevated Debt/Eq (${num(s.debtToEquity).toFixed(2)}).`);
+  if (isNum(s.pe) && num(s.pe) > 15) risks.push(`High P/E (${num(s.pe).toFixed(1)}x) prices in growth.`);
+  if (!risks.length) risks.push("Standard market and macro policy risks.");
 
-  if (!s.isBank && isNum(s.debtToEquity) && num(s.debtToEquity) > 0.7) risks.push(`High Leverage (D/E ${num(s.debtToEquity).toFixed(2)}): Sensitive to KIBOR rates.`);
-  if (isNum(s.pe) && num(s.pe) > 15) risks.push(`Growth Priced In: P/E of ${num(s.pe).toFixed(1)}x requires consistent future earnings.`);
-  if (isNum(s.pe) && num(s.pe) <= 0) risks.push("Negative/Zero Earnings: Profitability under pressure.");
-  if ((s.flags || []).includes("low_base")) risks.push(`Low-Base EPS Distortion (${fmt(s.epsGrowth, 1, '%')}): Do not extrapolate 1-year jump.`);
-  if ((s.flags || []).includes("check_one_off_dividend")) risks.push(`High Dividend Alert (${fmt(s.divYield, 1, '%')}): Verify if payout includes a one-off special dividend.`);
-  if ((s.flags || []).includes("extreme_fcf_ratio")) risks.push(`Extreme Cash Ratio (${fmt(s.fcf_to_net_income, 2, 'x')}): Working capital or one-off cash flow distortion.`);
-  if (risks.length === 0) risks.push("Standard market volatility & macro/tax policy shifts in Pakistan.");
-
-  document.getElementById("mStrengths").innerHTML = (strengths.length ? strengths : ["Review latest annual report on PSX Data Portal."]).map(x => `<li>${esc(x)}</li>`).join("");
+  document.getElementById("mStrengths").innerHTML = strengths.map(x => `<li>${esc(x)}</li>`).join("");
   document.getElementById("mRisks").innerHTML = risks.map(x => `<li>${esc(x)}</li>`).join("");
-  document.getElementById("mProvenance").textContent =
-    `Price Source: ${s.priceSource || '--'} (${s.priceAsOf || '--'}) | Fundamentals As Of: ${s.fundamentalsAsOf || '--'}`;
+  document.getElementById("mProvenance").textContent = `Price Source: ${s.priceSource || "--"} (${s.priceAsOf || "--"})`;
 
   const safeSym = encodeURIComponent(s.symbol);
   document.getElementById("mLinks").innerHTML = `
-    <a href="https://dps.psx.com.pk/company/${safeSym}" target="_blank" rel="noopener">🏛️ Verify on PSX Data Portal</a>
-    <a href="https://www.tradingview.com/symbols/PSX-${safeSym}/" target="_blank" rel="noopener">📈 Chart on TradingView</a>
+    <a href="https://dps.psx.com.pk/company/${safeSym}" target="_blank" rel="noopener noreferrer">Verify on PSX Data Portal ↗</a>
+    <a href="https://www.tradingview.com/symbols/PSX-${safeSym}/" target="_blank" rel="noopener noreferrer">Chart on TradingView ↗</a>
   `;
   document.getElementById("detailModal").classList.add("open");
 }
 
 function closeModal() { document.getElementById("detailModal").classList.remove("open"); }
-
-function switchTab(tab, btn) {
-  ["screener", "sectors", "sip"].forEach(t => document.getElementById("tab-" + t).classList.add("hidden"));
-  document.getElementById("tab-" + tab).classList.remove("hidden");
+function switchTab(id, btn) {
+  ["screener", "sectors", "sip"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== id));
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
 }
-
 function calcSIP() {
   const m = +document.getElementById("sipMonthly").value || 0;
-  const yrs = +document.getElementById("sipYears").value || 1;
+  const yrs = clamp(+document.getElementById("sipYears").value || 1, 1, 30);
   const g = (+document.getElementById("sipGrowth").value || 0) / 100;
   const d = (+document.getElementById("sipDiv").value || 0) / 100;
-  const months = yrs * 12;
-  const r = (g + d) / 12;
-  const invested = m * months;
-  const fv = r > 0 ? m * ((Math.pow(1 + r, months) - 1) / r) * (1 + r) : invested;
-  const fmtPKR = n => "PKR " + Math.round(n).toLocaleString("en-PK");
-  document.getElementById("sipInvested").textContent = fmtPKR(invested);
-  document.getElementById("sipFuture").textContent = fmtPKR(fv);
-  document.getElementById("sipProfit").textContent = fmtPKR(fv - invested);
-  document.getElementById("sipAnnualDiv").textContent = fmtPKR(fv * d);
+  const months = yrs * 12, r = (g + d) / 12, invested = m * months;
+  const fv = r > 0 ? m * (((Math.pow(1 + r, months) - 1) / r) * (1 + r)) : invested;
+  document.getElementById("sipInvested").textContent = "PKR " + Math.round(invested).toLocaleString("en-PK");
+  document.getElementById("sipFuture").textContent = "PKR " + Math.round(fv).toLocaleString("en-PK");
+  document.getElementById("sipProfit").textContent = "PKR " + Math.round(fv - invested).toLocaleString("en-PK");
+  document.getElementById("sipAnnualDiv").textContent = "PKR " + Math.round(fv * d).toLocaleString("en-PK");
 }
 
-function isOlderThan6Months(dateStr) {
-  if (!dateStr) return false;
-  const parsed = new Date(dateStr);
-  if (Number.isNaN(parsed.getTime())) return false;
-  return ((Date.now() - parsed.getTime()) / (1000 * 60 * 60 * 24)) > 183;
-}
+function applyPayload(json, isDemo) {
+  stocksData = (json.stocks || []).map(normalizeStock);
+  document.getElementById("demoBanner").classList.toggle("hidden", !isDemo);
+  const sub = document.getElementById("statusSubtitle");
+  sub.textContent = isDemo ? "Demo Data Only" : `Live • ${json.lastUpdated || "--"}`;
+  sub.style.color = isDemo ? "var(--warn-bright)" : "var(--accent)";
 
-function applyJsonPayload(json, badgeLabel) {
-  document.getElementById("demoBanner").classList.add("hidden");
-  stocksData = Array.isArray(json) ? json : (json.stocks || []);
-  document.getElementById("dataStatusBadge").className = "badge live";
-  document.getElementById("dataStatusBadge").textContent = badgeLabel;
-  document.getElementById("lastUpdatedBadge").textContent = "Updated: " + (json.lastUpdated || "Today");
-
-  const firstStock = stocksData[0] || {};
-  const shSrc = json.shariahSource || firstStock.shariahSource || "";
-  const shAsOf = json.shariahAsOf || firstStock.shariahAsOf || "";
-  const shEl = document.getElementById("shariahSourceBadge");
-  const isFallback = shSrc.toLowerCase().includes("fallback");
-  const isStale = isOlderThan6Months(shAsOf);
-  if (isFallback || isStale) {
-    shEl.className = "badge watch";
-    shEl.textContent = `⚠️ ${shSrc || 'Shariah list'} (${shAsOf || '--'})${isStale ? ' • >6m old' : ''}`;
-  } else {
-    shEl.className = "badge kmi";
-    shEl.textContent = `☪️ KMI-30 (${shAsOf || '--'})`;
-  }
-
-  const warnBox = document.getElementById("warningsBanner");
-  const warnList = document.getElementById("warningsList");
-  if (Array.isArray(json.warnings) && json.warnings.length > 0) {
-    warnList.innerHTML = json.warnings.map(w => `<li>${esc(w)}</li>`).join("");
-    warnBox.classList.remove("hidden");
-  } else {
-    warnBox.classList.add("hidden");
-  }
+  const warnings = Array.isArray(json.warnings) ? json.warnings : [];
+  const wb = document.getElementById("warningsBanner");
+  wb.classList.toggle("hidden", !warnings.length);
+  document.getElementById("warningsTitle").textContent = `Data Notice (${warnings.length})`;
+  document.getElementById("warningsList").innerHTML = warnings.map(w => `<li>${esc(w)}</li>`).join("");
 
   populateSectorDropdown(stocksData);
   renderAll();
@@ -1025,36 +954,27 @@ function applyJsonPayload(json, badgeLabel) {
 async function loadDataFile(manualClick = false) {
   try {
     const res = await fetch("./psx_data.json?t=" + Date.now());
-    if (!res.ok) throw new Error("JSON not found");
+    if (!res.ok) throw new Error("Not found");
     const json = await res.json();
-    if (!Array.isArray(json.stocks) || json.stocks.length === 0) throw new Error("Empty stocks");
-    applyJsonPayload(json, "🟢 Live Daily Data (psx_data.json)");
-  } catch (err) {
-    stocksData = BASELINE_STOCKS;
-    document.getElementById("demoBanner").classList.remove("hidden");
-    document.getElementById("dataStatusBadge").className = "badge demo";
-    document.getElementById("dataStatusBadge").textContent = "🟡 DEMO DATA";
-    document.getElementById("lastUpdatedBadge").textContent = "Source: Demo Placeholder";
-    document.getElementById("shariahSourceBadge").className = "badge watch";
-    document.getElementById("shariahSourceBadge").textContent = "⚠️ Demo Only";
-    document.getElementById("warningsBanner").classList.add("hidden");
-    populateSectorDropdown(stocksData);
-    renderAll();
-    if (manualClick) alert("psx_data.json file nahi mili. GitHub Actions run karein ya 'Upload psx_data.json' use karein.");
+    if (!json.stocks || !json.stocks.length) throw new Error("Empty");
+    applyPayload(json, false);
+  } catch (e) {
+    applyPayload({ lastUpdated: "Demo", warnings: [], stocks: BASELINE_STOCKS }, true);
+    if (manualClick) alert("psx_data.json nahi mili. Upload JSON button se file load karein.");
   }
 }
 
-function handleManualUpload(e) {
-  const file = e.target.files[0];
+function handleManualUpload(ev) {
+  const file = ev.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = ev => {
+  reader.onload = e => {
     try {
-      const json = JSON.parse(ev.target.result);
-      applyJsonPayload(json, "🟢 Loaded Uploaded JSON");
-    } catch {
-      alert("Invalid JSON file format.");
-    }
+      const json = JSON.parse(e.target.result);
+      if (Array.isArray(json)) applyPayload({ lastUpdated: "Uploaded", warnings: [], stocks: json }, false);
+      else if (json.stocks) applyPayload(json, false);
+      else alert("Invalid JSON format.");
+    } catch { alert("Could not parse JSON file."); }
   };
   reader.readAsText(file);
 }

@@ -195,6 +195,8 @@ fun PsxScannerApp(viewModel: MainViewModel) {
                         onUpload = onUploadClick,
                         onToggleWarnings = viewModel::toggleWarningsExpanded,
                         onQueryChange = viewModel::updateQuery,
+                        onVerdictChange = viewModel::updateVerdict,
+                        onToggleMoreFilters = viewModel::toggleMoreFiltersExpanded,
                         onSectorChange = viewModel::updateSector,
                         onStatusChange = viewModel::updateStatus,
                         onLiquidityChange = viewModel::updateLiquidity,
@@ -248,7 +250,11 @@ fun PsxScannerApp(viewModel: MainViewModel) {
                 autoRefreshEnabled = state.autoRefreshEnabled,
                 onDismiss = viewModel::closeGitHubSettings,
                 onSaveAndSync = viewModel::saveGitHubSettingsAndSync,
-                onReloadBundled = { viewModel.reloadBundledData(showToast = true) }
+                onReloadBundled = { viewModel.reloadBundledData(showToast = true) },
+                onUploadJson = {
+                    viewModel.closeGitHubSettings()
+                    onUploadClick()
+                }
             )
         }
     }

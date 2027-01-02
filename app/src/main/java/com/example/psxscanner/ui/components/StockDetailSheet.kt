@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.example.psxscanner.R
 import com.example.psxscanner.data.ScoredStock
 import com.example.psxscanner.data.StockScorer
+import com.example.psxscanner.data.SureVerdict
 import com.example.psxscanner.ui.theme.AccentEmerald
 import com.example.psxscanner.ui.theme.AccentEmeraldBorder
 import com.example.psxscanner.ui.theme.AccentEmeraldBright
@@ -127,41 +129,84 @@ fun StockDetailSheet(
                 }
             }
 
-            // Status box
-            val (stBg, stBorder, stFg, stTitle) = when (r.status) {
-                "investable" -> listOf(
-                    AccentEmeraldSoft, AccentEmeraldBorder, AccentEmeraldBright,
-                    "Status: PASSES BASIC SCREEN"
-                )
-                "watch" -> listOf(
-                    WarnAmberSoft, WarnAmberBorder, WarnAmberBright,
-                    "Status: WATCH"
-                )
-                else -> listOf(
-                    DangerRedSoft, DangerRedBorder, DangerRedBright,
-                    "Status: EXCLUDE"
-                )
+            // Clear Sure Verdict box
+            val (vBg, vBorder, vFg, vTitle) = when (stock.verdict) {
+                SureVerdict.STRONG -> Triple(
+                    AccentEmeraldSoft, AccentEmeraldBorder, AccentEmeraldBright
+                ).let { listOf(it.first, it.second, it.third, "STRONG PICK — ${stock.checksPassed}/6 Checks Passed") }
+                SureVerdict.WATCH -> Triple(
+                    WarnAmberSoft, WarnAmberBorder, WarnAmberBright
+                ).let { listOf(it.first, it.second, it.third, "WATCH — ${stock.checksPassed}/6 Checks Passed") }
+                SureVerdict.AVOID -> Triple(
+                    DangerRedSoft, DangerRedBorder, DangerRedBright
+                ).let { listOf(it.first, it.second, it.third, "AVOID — ${stock.checksPassed}/6 Checks Passed") }
             }
             @Suppress("UNCHECKED_CAST")
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = stBg as androidx.compose.ui.graphics.Color,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, stBorder as androidx.compose.ui.graphics.Color)
+                color = vBg as androidx.compose.ui.graphics.Color,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, vBorder as androidx.compose.ui.graphics.Color)
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = stTitle as String,
+                        text = vTitle as String,
                         style = MaterialTheme.typography.titleSmall,
-                        color = stFg as androidx.compose.ui.graphics.Color
+                        fontWeight = FontWeight.Bold,
+                        color = vFg as androidx.compose.ui.graphics.Color
                     )
-                    if (r.statusReason.isNotBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = r.statusReason,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextPrimary
-                        )
+                    Text(
+                        text = stock.verdictReason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextPrimary
+                    )
+                }
+            }
+
+            // 6-Point Exact Verification Checklist
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = CardElevated,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, BorderSlate)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.modal_checklist_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextPrimary
+                    )
+                    stock.checks.forEach { chk ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (chk.passed) Icons.Outlined.CheckCircle else Icons.Outlined.Cancel,
+                                contentDescription = if (chk.passed) "Passed" else "Failed",
+                                tint = if (chk.passed) AccentEmeraldBright else DangerRedBright,
+                                modifier = Modifier
+                                    .padding(top = 1.dp)
+                                    .size(16.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = chk.title,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (chk.passed) TextPrimary else DangerRedBright
+                                )
+                                Text(
+                                    text = chk.detail,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextMuted
+                                )
+                            }
+                        }
                     }
                 }
             }

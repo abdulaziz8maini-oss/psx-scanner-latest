@@ -18,6 +18,8 @@ import com.example.psxscanner.data.SortKey
 import com.example.psxscanner.data.StatusFilter
 import com.example.psxscanner.data.StockScorer
 import com.example.psxscanner.data.StrategyPreset
+import com.example.psxscanner.data.SureVerdict
+import com.example.psxscanner.data.VerdictFilter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,12 +47,16 @@ data class ScannerUiState(
     val selectedPreset: StrategyPreset = StrategyPreset.COMPOUNDER,
     val weights: ScoreWeights = StrategyPreset.COMPOUNDER.weights,
     val weightsExpanded: Boolean = false,
+    val moreFiltersExpanded: Boolean = false,
     val warningsExpanded: Boolean = false,
-    val sortKey: SortKey = SortKey.SCORE,
-    val sortAsc: Boolean = false,
+    val sortKey: SortKey = SortKey.VERDICT,
+    val sortAsc: Boolean = true,
     val sectors: List<String> = emptyList(),
     val filteredStocks: List<ScoredStock> = emptyList(),
     val sectorSummaries: List<SectorSummary> = emptyList(),
+    val strongCount: Int = 0,
+    val watchVerdictCount: Int = 0,
+    val avoidCount: Int = 0,
     val passScreenCount: Int = 0,
     val watchCount: Int = 0,
     val topPick: ScoredStock? = null,
@@ -207,6 +213,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateQuery(query: String) = updateFilters { it.copy(query = query) }
+    fun updateVerdict(verdict: VerdictFilter) = updateFilters { it.copy(verdict = verdict) }
     fun updateSector(sector: String) = updateFilters { it.copy(sector = sector) }
     fun updateStatus(status: StatusFilter) = updateFilters { it.copy(status = status) }
     fun updateLiquidity(liquidity: com.example.psxscanner.data.LiquidityFilter) = updateFilters { it.copy(liquidity = liquidity) }
@@ -218,7 +225,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetFilters() {
         _uiState.update { current ->
-            recompute(current.copy(filters = FilterState()))
+            recompute(current.copy(filters = FilterState(), sortKey = SortKey.VERDICT, sortAsc = true))
         }
     }
 
@@ -242,6 +249,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleWeightsExpanded() {
         _uiState.update { it.copy(weightsExpanded = !it.weightsExpanded) }
+    }
+
+    fun toggleMoreFiltersExpanded() {
+        _uiState.update { it.copy(moreFiltersExpanded = !it.moreFiltersExpanded) }
     }
 
     fun toggleWarningsExpanded() {
@@ -279,13 +290,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun recompute(state: ScannerUiState): ScannerUiState {
         val allScored = state.dataset.stocks.map { StockScorer.scoreStock(it, state.weights) }
+        val kmi30All = allScored.filter { it.raw.shariah && it.raw.kmi30 }
         val f = state.filters
         val q = f.query.trim().lowercase()
 
-        val filtered = allScored.filter { sc ->
+        val strongCount = kmi30All.count { it.verdict == SureVerdict.STRONG }
+        val watchVerdictCount = kmi30All.count { it.verdict == SureVerdict.WATCH }
+        val avoidCount = kmi30All.count { it.verdict == SureVerdict.AVOID }
+
+        val filtered = kmi30All.filter { sc ->
             val r = sc.raw
-            if (!r.shariah || !r.kmi30) return@filter false
-            if (q.isNotEmpty() && !("${r.symbol} ${r.name} ${r.notes.group}".lowercase().contains(q))) return@filter false
+            when (f.verdict) {
+                VerdictFilter.ALL -> Unit
+                VerdictFilter.STRONG -> if (sc.verdict != SureVerdict.STRONG) return@filter false
+                VerdictFilter.WATCH -> if (sc.verdict != SureVerdict.WATCH) return@filter false
+                VerdictFilter.AVOID -> if (sc.verdict != SureVerdict.AVOID) return@filter false
+            }
+            if (q.isNotEmpty() && !("${r.symbol} ${r.name} ${r.sector} ${r.notes.group}".lowercase().contains(q))) return@filter false
             if (f.sector != "ALL" && r.sector != f.sector) return@filter false
             if (f.investableOnly && r.status != "investable") return@filter false
             when (f.status) {
@@ -304,22 +325,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val sorted = sortStocks(filtered, state.sortKey, state.sortAsc)
-        val passCount = sorted.count { it.raw.status == "investable" }
-        val watchCount = sorted.count { it.raw.status == "watch" }
-        // Top Long-Term Pick strictly requires investable status + at least PKR 1 Cr daily traded value
-        val topPick = sorted
-            .filter { it.raw.status == "investable" && (it.raw.tradedValueToday ?: 0.0) >= TOP_PICK_MIN_LIQUIDITY_PKR }
-            .maxByOrNull { it.score }
+        val passCount = kmi30All.count { it.raw.status == "investable" }
+        val watchCount = kmi30All.count { it.raw.status == "watch" }
+        // Top Pick strictly comes from verified STRONG picks (rank by checks passed, score, liquidity)
+        val topPick = kmi30All
+            .filter { it.verdict == SureVerdict.STRONG }
+            .sortedWith(
+                compareByDescending<ScoredStock> { it.checksPassed }
+                    .thenByDescending { it.score }
+                    .thenByDescending { it.raw.tradedValueToday ?: 0.0 }
+            )
+            .firstOrNull()
         val validDivs = sorted.mapNotNull { it.raw.divYield }
         val avgDiv = if (validDivs.isNotEmpty()) validDivs.average() else null
         val validTraded = sorted.mapNotNull { it.raw.tradedValueToday }
         val avgTraded = if (validTraded.isNotEmpty()) validTraded.average() else null
-        val highLiqCount = sorted.count { (it.raw.tradedValueToday ?: 0.0) >= 50_000_000.0 }
+        val highLiqCount = kmi30All.count { (it.raw.tradedValueToday ?: 0.0) >= 50_000_000.0 }
         val sectorSummaries = StockScorer.buildSectorSummaries(allScored)
 
         return state.copy(
             filteredStocks = sorted,
             sectorSummaries = sectorSummaries,
+            strongCount = strongCount,
+            watchVerdictCount = watchVerdictCount,
+            avoidCount = avoidCount,
             passScreenCount = passCount,
             watchCount = watchCount,
             topPick = topPick,
@@ -330,7 +359,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun sortStocks(list: List<ScoredStock>, key: SortKey, asc: Boolean): List<ScoredStock> {
+        if (key == SortKey.VERDICT) {
+            val base = compareBy<ScoredStock> { it.verdict.rank }
+                .thenByDescending { it.checksPassed }
+                .thenByDescending { it.score }
+                .thenByDescending { it.raw.tradedValueToday ?: 0.0 }
+            return if (asc) list.sortedWith(base) else list.sortedWith(base.reversed())
+        }
         val comparator = when (key) {
+            SortKey.VERDICT -> compareBy<ScoredStock> { it.verdict.rank }
             SortKey.SCORE -> compareBy<ScoredStock> { it.score }
             SortKey.SYMBOL -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.symbol }
             SortKey.SECTOR -> compareBy(String.CASE_INSENSITIVE_ORDER) { it.raw.sector }

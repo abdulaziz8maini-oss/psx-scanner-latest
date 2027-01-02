@@ -6,6 +6,19 @@ enum class AppTab(val label: String) {
     SIP("SIP Planner")
 }
 
+enum class SureVerdict(val label: String, val shortLabel: String, val rank: Int) {
+    STRONG("Strong Pick", "STRONG", 0),
+    WATCH("Watch", "WATCH", 1),
+    AVOID("Avoid", "AVOID", 2)
+}
+
+enum class VerdictFilter(val label: String) {
+    ALL("All"),
+    STRONG("Strong"),
+    WATCH("Watch"),
+    AVOID("Avoid")
+}
+
 enum class StatusFilter(val key: String, val label: String) {
     ALL("ALL", "All Statuses"),
     INVESTABLE("investable", "Passes basic screen Only"),
@@ -34,11 +47,12 @@ enum class StrategyPreset(
 }
 
 enum class SortKey(val label: String, val defaultAsc: Boolean) {
+    VERDICT("Sure Rank", true),
     SCORE("Score", false),
-    SYMBOL("Stock & Group", true),
+    SYMBOL("Stock", true),
     SECTOR("Sector", true),
-    PRICE("Price (PKR)", false),
-    LIQUIDITY("Traded Value", false),
+    PRICE("Price", false),
+    LIQUIDITY("Liquidity", false),
     PE("P/E", true),
     PB("P/B", false),
     ROE("ROE %", false),
@@ -116,11 +130,21 @@ data class PillarScores(
     val macroScore: Int?
 )
 
+data class SureCheck(
+    val title: String,
+    val passed: Boolean,
+    val detail: String
+)
+
 data class ScoredStock(
     val raw: RawStock,
     val effectiveGrowth: Double?,
     val pos52w: Double?,
     val score: Int,
+    val verdict: SureVerdict,
+    val checks: List<SureCheck>,
+    val checksPassed: Int,
+    val verdictReason: String,
     val riskNotes: List<String>,
     val pillars: PillarScores,
     val strengths: List<String>,
@@ -160,9 +184,10 @@ data class PsxDataset(
 
 data class FilterState(
     val query: String = "",
+    val verdict: VerdictFilter = VerdictFilter.ALL,
     val sector: String = "ALL",
     val status: StatusFilter = StatusFilter.ALL,
-    val liquidity: LiquidityFilter = LiquidityFilter.MIN_1CR,
+    val liquidity: LiquidityFilter = LiquidityFilter.ANY,
     val usdOnly: Boolean = false,
     val lowDebtOnly: Boolean = false,
     val highDivOnly: Boolean = false,
